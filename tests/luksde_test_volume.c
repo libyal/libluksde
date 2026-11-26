@@ -21,6 +21,7 @@
 
 #include <common.h>
 #include <file_stream.h>
+#include <memory.h>
 #include <narrow_string.h>
 #include <system_string.h>
 #include <types.h>
@@ -44,6 +45,8 @@
 #include "luksde_test_macros.h"
 #include "luksde_test_memory.h"
 
+#include "../libluksde/libluksde_definitions.h"
+#include "../libluksde/libluksde_key_slot.h"
 #include "../libluksde/libluksde_volume.h"
 
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER ) && SIZEOF_WCHAR_T != 2 && SIZEOF_WCHAR_T != 4
@@ -458,6 +461,287 @@ on_error:
 	{
 		libcerror_error_free(
 		 &error );
+	}
+	return( 0 );
+}
+
+/* Tests the libluksde_internal_volume_open_read_keys function
+ * with a number of PBKDF2 iterations that exceeds the maximum value
+ * Returns 1 if successful or 0 if not
+ */
+int luksde_test_volume_open_read_keys_huge_iterations(
+     void )
+{
+	libcerror_error_t *error                 = NULL;
+	libluksde_internal_volume_t *internal_volume = NULL;
+	libluksde_key_slot_t *key_slot             = NULL;
+	libluksde_io_handle_t *io_handle           = NULL;
+	libluksde_volume_header_t *volume_header   = NULL;
+	libluksde_volume_t *volume                 = NULL;
+	const uint8_t master_key_validation_hash[ 20 ] =
+	{
+		0xf9, 0x86, 0x08, 0x16, 0xbd, 0xe7, 0x69, 0xc2, 0x5c, 0x74, 
+		0x8b, 0xe0, 0xc4, 0x42, 0x34, 0xed, 0xb2, 0x0b, 0x5a, 0x11 
+	};
+	int entry_index                            = 0;
+	int key_slot_index                         = 0;
+	int result                                 = 0;
+
+	/* Initialize test
+	 */
+	result = libluksde_volume_initialize(
+	          &volume,
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LUKSDE_TEST_ASSERT_IS_NOT_NULL(
+	 "volume",
+	 volume );
+
+	LUKSDE_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libluksde_volume_header_initialize(
+	          &volume_header,
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LUKSDE_TEST_ASSERT_IS_NOT_NULL(
+	 "volume_header",
+	 volume_header );
+
+	LUKSDE_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libluksde_io_handle_initialize(
+	          &io_handle,
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LUKSDE_TEST_ASSERT_IS_NOT_NULL(
+	 "io_handle",
+	 io_handle );
+
+	LUKSDE_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	internal_volume = (libluksde_internal_volume_t *) volume;
+
+	/* Construct a volume with a master key set and a header
+	 * with an untrusted number of iterations that would make
+	 * a single key derivation unbounded
+	 */
+	if( memory_set(
+	     internal_volume->master_key,
+	     0x01,
+	     32 ) == NULL )
+	{
+		goto on_error;
+	}
+	internal_volume->master_key_size          = 32;
+	internal_volume->volume_master_key_is_set = 1;
+	internal_volume->io_handle                = io_handle;
+
+	io_handle->bytes_per_sector = 512;
+
+	if( memory_set(
+	     volume_header->master_key_salt,
+	     0x00,
+	     32 ) == NULL )
+	{
+		goto on_error;
+	}
+	/* The master key validation hash matches the master key and
+	 * header salt with 1,048,576 (LIBLUKSDE_PASSWORD_PBKDF2_MAXIMUM_ITERATIONS + 1)
+	 * SHA-1 iterations, so the only reason for a key derivation failure
+	 * is the number of iterations exceeding the maximum value
+	 */
+	if( memory_copy(
+	     volume_header->master_key_validation_hash,
+	     master_key_validation_hash,
+	     20 ) == NULL )
+	{
+		goto on_error;
+	}
+	volume_header->hashing_method                  = LIBLUKSDE_HASHING_METHOD_SHA1;
+	volume_header->encryption_method               = LIBLUKSDE_ENCRYPTION_METHOD_AES;
+	volume_header->encryption_chaining_mode        = LIBLUKSDE_ENCRYPTION_CHAINING_MODE_CBC;
+	volume_header->master_key_number_of_iterations = LIBLUKSDE_PASSWORD_PBKDF2_MAXIMUM_ITERATIONS + 1;
+	internal_volume->volume_header                 = volume_header;
+
+	/* Test error case where the number of master key iterations
+	 * exceeds the maximum value
+	 */
+	result = libluksde_internal_volume_open_read_keys(
+	          internal_volume,
+	          NULL,
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LUKSDE_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Construct a volume with a user password set and key slots
+	 * with an untrusted number of iterations that would make a
+	 * single key derivation unbounded
+	 */
+	internal_volume->volume_master_key_is_set = 0;
+
+	result = libluksde_volume_set_utf8_password(
+	          volume,
+	          (const uint8_t *) "password",
+	          8,
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LUKSDE_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	for( key_slot_index = 0;
+	     key_slot_index < 8;
+	     key_slot_index++ )
+	{
+		result = libluksde_key_slot_initialize(
+		          &key_slot,
+		          &error );
+
+		if( result != 1 )
+		{
+			goto on_error;
+		}
+		if( memory_set(
+		     key_slot->salt,
+		     0x00,
+		     32 ) == NULL )
+		{
+			goto on_error;
+		}
+		key_slot->state                = 0x00ac71f3;
+		key_slot->number_of_iterations = LIBLUKSDE_PASSWORD_PBKDF2_MAXIMUM_ITERATIONS + 1;
+		key_slot->number_of_stripes    = 1;
+		key_slot->key_material_offset  = 0;
+
+		result = libcdata_array_append_entry(
+		          volume_header->key_slots_array,
+		          &entry_index,
+		          (intptr_t *) key_slot,
+		          &error );
+
+		if( result != 1 )
+		{
+			goto on_error;
+		}
+		key_slot = NULL;
+	}
+
+	/* Test error case where the number of key slot iterations
+	 * exceeds the maximum value
+	 */
+	result = libluksde_internal_volume_open_read_keys(
+	          internal_volume,
+	          NULL,
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LUKSDE_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Clean up
+	 */
+	internal_volume->volume_header = NULL;
+	result = libluksde_volume_header_free(
+	          &volume_header,
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LUKSDE_TEST_ASSERT_IS_NULL(
+	 "volume_header",
+	 volume_header );
+
+	LUKSDE_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libluksde_volume_free(
+	          &volume,
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LUKSDE_TEST_ASSERT_IS_NULL(
+	 "volume",
+	 volume );
+
+	LUKSDE_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( volume_header != NULL )
+	{
+		if( volume != NULL )
+		{
+			( ( (libluksde_internal_volume_t *) volume )->volume_header ) = NULL;
+		}
+		libluksde_volume_header_free(
+		 &volume_header,
+		 NULL );
+	}
+	if( volume != NULL )
+	{
+		libluksde_volume_free(
+		 &volume,
+		 NULL );
 	}
 	return( 0 );
 }
@@ -2927,6 +3211,10 @@ int main(
 	LUKSDE_TEST_RUN(
 	 "libluksde_volume_free",
 	 luksde_test_volume_free );
+
+	LUKSDE_TEST_RUN(
+	 "libluksde_internal_volume_open_read_keys",
+	 luksde_test_volume_open_read_keys_huge_iterations );
 
 #if !defined( __BORLANDC__ ) || ( __BORLANDC__ >= 0x0560 )
 	if( source != NULL )

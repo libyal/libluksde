@@ -132,5 +132,18 @@ enum LIBLUKSDE_ENCRYPTION_MODES
 #define LIBLUKSDE_MAXIMUM_CACHE_ENTRIES_SECTORS		16
 #define LIBLUKSDE_MAXIMUM_CACHE_ENTRIES_SECTOR_DATA	16
 
+/* The maximum number of PBKDF2 iterations accepted for a single key derivation.
+ *
+ * The number of iterations read from a LUKS volume header or key slot is not
+ * trusted. Accepting an arbitrarily large value would allow a single key
+ * derivation to run unbounded, exhausting the time budget of a fuzzer or any
+ * time limited caller.
+ *
+ * 2^20 - 1 (1,048,575) comfortably covers the iteration counts used by
+ * legitimate LUKS1 volumes (typically 10^3 to 10^6) while bounding the worst
+ * case work a single key derivation can perform to a few seconds.
+ */
+#define LIBLUKSDE_PASSWORD_PBKDF2_MAXIMUM_ITERATIONS	1048575  /* 2^20 - 1 */
+
 #endif /* !defined( _LIBLUKSDE_INTERNAL_DEFINITIONS_H ) */
 

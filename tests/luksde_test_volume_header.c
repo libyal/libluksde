@@ -22,6 +22,7 @@
 #include <common.h>
 #include <byte_stream.h>
 #include <file_stream.h>
+#include <memory.h>
 #include <types.h>
 
 #if defined( HAVE_STDLIB_H ) || defined( WINAPI )
@@ -715,6 +716,153 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the libluksde_volume_header_read_data function
+ * Returns 1 if successful or 0 if not
+ */
+int luksde_test_volume_header_read_data_v2(
+     void )
+{
+	uint8_t volume_header_data[ 4096 ];
+
+	libcerror_error_t *error                 = NULL;
+	libluksde_volume_header_t *volume_header = NULL;
+	int result                               = 0;
+
+	/* Initialize test
+	 */
+	result = libluksde_volume_header_initialize(
+	          &volume_header,
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LUKSDE_TEST_ASSERT_IS_NOT_NULL(
+	 "volume_header",
+	 volume_header );
+
+	LUKSDE_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Construct a LUKS format version 2 header
+	 */
+	if( memory_copy(
+	     volume_header_data,
+	     luksde_test_volume_header_data1,
+	     4096 ) == NULL )
+	{
+		goto on_error;
+	}
+	byte_stream_copy_from_uint16_big_endian(
+	 &( volume_header_data[ 6 ] ),
+	 2 );
+
+	/* Test regular case
+	 */
+	result = libluksde_volume_header_read_data(
+	          volume_header,
+	          volume_header_data,
+	          4096,
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LUKSDE_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error case where the volume identifier is invalid
+	 */
+	if( memory_set(
+	     &( volume_header_data[ 168 ] ),
+	     0x21,
+	     40 ) == NULL )
+	{
+		goto on_error;
+	}
+	result = libluksde_volume_header_read_data(
+	          volume_header,
+	          volume_header_data,
+	          4096,
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LUKSDE_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test error case where the format version is unsupported
+	 */
+	byte_stream_copy_from_uint16_big_endian(
+	 &( volume_header_data[ 6 ] ),
+	 3 );
+	result = libluksde_volume_header_read_data(
+	          volume_header,
+	          volume_header_data,
+	          4096,
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LUKSDE_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Clean up
+	 */
+	result = libluksde_volume_header_free(
+	          &volume_header,
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LUKSDE_TEST_ASSERT_IS_NULL(
+	 "volume_header",
+	 volume_header );
+
+	LUKSDE_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( volume_header != NULL )
+	{
+		libluksde_volume_header_free(
+		 &volume_header,
+		 NULL );
+	}
+	return( 0 );
+}
+
 /* Tests the libluksde_volume_header_read_file_io_handle function
  * Returns 1 if successful or 0 if not
  */
@@ -1119,6 +1267,10 @@ int main(
 	LUKSDE_TEST_RUN(
 	 "libluksde_volume_header_read_data",
 	 luksde_test_volume_header_read_data );
+
+	LUKSDE_TEST_RUN(
+	 "libluksde_volume_header_read_data_v2",
+	 luksde_test_volume_header_read_data_v2 );
 
 	LUKSDE_TEST_RUN(
 	 "libluksde_volume_header_read_file_io_handle",

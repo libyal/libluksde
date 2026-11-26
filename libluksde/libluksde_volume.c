@@ -1332,6 +1332,17 @@ int libluksde_internal_volume_open_read_keys(
 	}
 	if( internal_volume->volume_master_key_is_set != 0 )
 	{
+		if( internal_volume->volume_header->master_key_number_of_iterations > LIBLUKSDE_PASSWORD_PBKDF2_MAXIMUM_ITERATIONS )
+		{
+			libcerror_error_set(
+			 error,
+			 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+			 LIBCERROR_ARGUMENT_ERROR_VALUE_EXCEEDS_MAXIMUM,
+			 "%s: value of master key number of iterations exceeds maximum.",
+			 function );
+
+			goto on_error;
+		}
 		if( libluksde_password_pbkdf2(
 		     internal_volume->master_key,
 		     internal_volume->master_key_size,
@@ -1417,6 +1428,17 @@ int libluksde_internal_volume_open_read_keys(
 			}
 			if( internal_volume->user_password_is_set != 0 )
 			{
+				if( key_slot->number_of_iterations > LIBLUKSDE_PASSWORD_PBKDF2_MAXIMUM_ITERATIONS )
+				{
+					libcerror_error_set(
+					 error,
+					 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+					 LIBCERROR_ARGUMENT_ERROR_VALUE_EXCEEDS_MAXIMUM,
+					 "%s: value of key slot number of iterations exceeds maximum.",
+					 function );
+
+					goto on_error;
+				}
 				if( libluksde_password_pbkdf2(
 				     internal_volume->user_password,
 				     internal_volume->user_password_size - 1,
@@ -1724,6 +1746,17 @@ int libluksde_internal_volume_open_read_keys(
 
 				split_master_key_data = NULL;
 
+				if( internal_volume->volume_header->master_key_number_of_iterations > LIBLUKSDE_PASSWORD_PBKDF2_MAXIMUM_ITERATIONS )
+				{
+					libcerror_error_set(
+					 error,
+					 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+					 LIBCERROR_ARGUMENT_ERROR_VALUE_EXCEEDS_MAXIMUM,
+					 "%s: value of master key number of iterations exceeds maximum.",
+					 function );
+
+					goto on_error;
+				}
 				if( libluksde_password_pbkdf2(
 				     internal_volume->master_key,
 				     internal_volume->master_key_size,
