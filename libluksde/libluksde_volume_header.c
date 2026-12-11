@@ -261,14 +261,15 @@ int libluksde_volume_parse_encryption_method(
 		 && ( ( encryption_method[ 2 ] == 's' )
 		  ||  ( encryption_method[ 2 ] == 'S' ) )
 		 && ( ( encryption_method[ 3 ] == 't' )
-		  ||  ( encryption_method[ 3 ] == 'T' ) )
-		 &&   ( encryption_method[ 5 ] == 0 ) )
+		  ||  ( encryption_method[ 3 ] == 'T' ) ) )
 		{
-			if( encryption_method[ 4 ] == '5' )
+			if( ( encryption_method[ 4 ] == '5' )
+			 && ( encryption_method[ 5 ] == 0 ) )
 			{
 				volume_header->encryption_method = LIBLUKSDE_ENCRYPTION_METHOD_CAST5;
 			}
-			else if( encryption_method[ 4 ] == '6' )
+			else if( ( encryption_method[ 4 ] == '6' )
+			      && ( encryption_method[ 5 ] == 0 ) )
 			{
 				volume_header->encryption_method = LIBLUKSDE_ENCRYPTION_METHOD_CAST6;
 			}
@@ -373,9 +374,8 @@ int libluksde_volume_parse_encryption_mode(
 		  ||  ( encryption_mode[ 2 ] == 'B' ) )
 		 &&   ( encryption_mode[ 3 ] == 0 ) )
 		{
-			volume_header->encryption_chaining_mode = LIBLUKSDE_ENCRYPTION_CHAINING_MODE_ECB;
-
-			separator_index = 3;
+			volume_header->encryption_chaining_mode   = LIBLUKSDE_ENCRYPTION_CHAINING_MODE_ECB;
+			volume_header->initialization_vector_mode = LIBLUKSDE_INITIALIZATION_VECTOR_MODE_NONE;
 		}
 	}
 	else if( ( encryption_mode[ 0 ] == 'x' )
@@ -448,7 +448,8 @@ int libluksde_volume_parse_encryption_mode(
 						volume_header->essiv_hashing_method       = LIBLUKSDE_HASHING_METHOD_SHA256;
 					}
 				}
-/* TODO IV options */
+				/* TODO IV options
+				 */
 			}
 		}
 		else if( ( encryption_mode[ separator_index + 1 ] == 'l' )
@@ -1353,6 +1354,17 @@ int libluksde_volume_header_get_volume_identifier(
 		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
 		 LIBCERROR_ARGUMENT_ERROR_VALUE_TOO_SMALL,
 		 "%s: invalid UUID data value too small.",
+		 function );
+
+		return( -1 );
+	}
+	if( uuid_data_size > (size_t) SSIZE_MAX )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_VALUE_EXCEEDS_MAXIMUM,
+		 "%s: invalid UUID data size value exceeds maximum.",
 		 function );
 
 		return( -1 );

@@ -402,12 +402,12 @@ int libluksde_volume_open(
 	     filename_length,
 	     error ) != 1 )
 	{
-                libcerror_error_set(
-                 error,
-                 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-                 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
-                 "%s: unable to set filename in file IO handle.",
-                 function );
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
+		 "%s: unable to set filename in file IO handle.",
+		 function );
 
 		goto on_error;
 	}
@@ -468,7 +468,7 @@ on_error:
 		 &file_io_handle,
 		 NULL );
 	}
-        return( -1 );
+	return( -1 );
 }
 
 #if defined( HAVE_WIDE_CHARACTER_TYPE )
@@ -583,12 +583,12 @@ int libluksde_volume_open_wide(
 	     filename_length,
 	     error ) != 1 )
 	{
-                libcerror_error_set(
-                 error,
-                 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-                 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
-                 "%s: unable to set filename in file IO handle.",
-                 function );
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
+		 "%s: unable to set filename in file IO handle.",
+		 function );
 
 		goto on_error;
 	}
@@ -825,7 +825,7 @@ on_error:
 	{
 		libbfio_handle_close(
 		 file_io_handle,
-		 error );
+		 NULL );
 	}
 	return( -1 );
 }
@@ -1522,11 +1522,11 @@ int libluksde_internal_volume_open_read_keys(
 				}
 #endif
 				read_count = libbfio_handle_read_buffer_at_offset(
-					      file_io_handle,
-					      key_material_data,
-					      key_material_size,
-					      key_slot->key_material_offset,
-					      error );
+				              file_io_handle,
+				              key_material_data,
+				              key_material_size,
+				              key_slot->key_material_offset,
+				              error );
 
 				if( read_count != (ssize_t) key_material_size )
 				{
@@ -1913,7 +1913,7 @@ int libluksde_volume_is_locked(
 	}
 	internal_volume = (libluksde_internal_volume_t *) volume;
 
-#if defined( HAVE_LIBBDE_MULTI_THREAD_SUPPORT )
+#if defined( HAVE_LIBLUKSDE_MULTI_THREAD_SUPPORT )
 	if( libcthreads_read_write_lock_grab_for_read(
 	     internal_volume->read_write_lock,
 	     error ) != 1 )
@@ -1930,7 +1930,7 @@ int libluksde_volume_is_locked(
 #endif
 	is_locked = internal_volume->is_locked;
 
-#if defined( HAVE_LIBBDE_MULTI_THREAD_SUPPORT )
+#if defined( HAVE_LIBLUKSDE_MULTI_THREAD_SUPPORT )
 	if( libcthreads_read_write_lock_release_for_read(
 	     internal_volume->read_write_lock,
 	     error ) != 1 )
@@ -2306,11 +2306,11 @@ ssize_t libluksde_volume_read_buffer(
 	}
 #endif
 	read_count = libluksde_internal_volume_read_buffer_from_file_io_handle(
-		      internal_volume,
-		      internal_volume->file_io_handle,
-		      buffer,
-		      buffer_size,
-		      error );
+	              internal_volume,
+	              internal_volume->file_io_handle,
+	              buffer,
+	              buffer_size,
+	              error );
 
 	if( read_count == -1 )
 	{
@@ -2410,11 +2410,11 @@ ssize_t libluksde_volume_read_buffer_at_offset(
 		goto on_error;
 	}
 	read_count = libluksde_internal_volume_read_buffer_from_file_io_handle(
-		      internal_volume,
-		      internal_volume->file_io_handle,
-		      buffer,
-		      buffer_size,
-		      error );
+	              internal_volume,
+	              internal_volume->file_io_handle,
+	              buffer,
+	              buffer_size,
+	              error );
 
 	if( read_count == -1 )
 	{
@@ -2902,7 +2902,7 @@ int libluksde_volume_get_volume_identifier(
 	}
 	internal_volume = (libluksde_internal_volume_t *) volume;
 
-#if defined( HAVE_LIBBDE_MULTI_THREAD_SUPPORT )
+#if defined( HAVE_LIBLUKSDE_MULTI_THREAD_SUPPORT )
 	if( libcthreads_read_write_lock_grab_for_read(
 	     internal_volume->read_write_lock,
 	     error ) != 1 )
@@ -2937,7 +2937,7 @@ int libluksde_volume_get_volume_identifier(
 			result = -1;
 		}
 	}
-#if defined( HAVE_LIBBDE_MULTI_THREAD_SUPPORT )
+#if defined( HAVE_LIBLUKSDE_MULTI_THREAD_SUPPORT )
 	if( libcthreads_read_write_lock_release_for_read(
 	     internal_volume->read_write_lock,
 	     error ) != 1 )

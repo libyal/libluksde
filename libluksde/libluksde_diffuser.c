@@ -113,26 +113,26 @@ int libluksde_diffuser_diffuse(
 		{
 			case LIBLUKSDE_HASHING_METHOD_SHA1:
 				result = libhmac_sha1_initialize(
-					  &sha1_context,
-					  error );
+				          &sha1_context,
+				          error );
 				break;
 
 			case LIBLUKSDE_HASHING_METHOD_SHA224:
 				result = libhmac_sha224_initialize(
-					  &sha224_context,
-					  error );
+				          &sha224_context,
+				          error );
 				break;
 
 			case LIBLUKSDE_HASHING_METHOD_SHA256:
 				result = libhmac_sha256_initialize(
-					  &sha256_context,
-					  error );
+				          &sha256_context,
+				          error );
 				break;
 
 			case LIBLUKSDE_HASHING_METHOD_SHA512:
 				result = libhmac_sha512_initialize(
-					  &sha512_context,
-					  error );
+				          &sha512_context,
+				          error );
 				break;
 
 			default:

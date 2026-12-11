@@ -596,7 +596,8 @@ PyObject *pyluksde_volume_open(
 
 		Py_DecRef(
 		 utf8_string_object );
-#endif
+#endif /* defined( HAVE_WIDE_SYSTEM_CHARACTER ) */
+
 		if( result == -1 )
 		{
 			pyluksde_error_raise(
@@ -1478,7 +1479,7 @@ PyObject *pyluksde_volume_seek_offset(
 
 	Py_END_ALLOW_THREADS
 
- 	if( offset == -1 )
+	if( offset == -1 )
 	{
 		pyluksde_error_raise(
 		 error,

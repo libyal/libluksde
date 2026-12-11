@@ -19,8 +19,8 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-#if !defined( _LIBLUKSDE_ENCRYPTION_H )
-#define _LIBLUKSDE_ENCRYPTION_H
+#if !defined( _LIBLUKSDE_ENCRYPTION_CONTEXT_H )
+#define _LIBLUKSDE_ENCRYPTION_CONTEXT_H
 
 #include <common.h>
 #include <types.h>
@@ -35,8 +35,8 @@ extern "C" {
 
 enum LIBLUKSDE_ENCRYPTION_CRYPT_MODES
 {
-	LIBLUKSDE_ENCRYPTION_CRYPT_MODE_DECRYPT   = 0,
-	LIBLUKSDE_ENCRYPTION_CRYPT_MODE_ENCRYPT   = 1
+	LIBLUKSDE_ENCRYPTION_CRYPT_MODE_DECRYPT	= 0,
+	LIBLUKSDE_ENCRYPTION_CRYPT_MODE_ENCRYPT	= 1
 };
 
 typedef struct libluksde_encryption_context libluksde_encryption_context_t;
@@ -132,5 +132,5 @@ int libluksde_encryption_context_crypt(
 }
 #endif
 
-#endif /* !defined( _LIBLUKSDE_ENCRYPTION_H ) */
+#endif /* !defined( _LIBLUKSDE_ENCRYPTION_CONTEXT_H ) */
 

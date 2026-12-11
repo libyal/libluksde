@@ -206,7 +206,8 @@ int libluksde_password_pbkdf2(
 
 		goto on_error;
 	}
-/* TODO add bounds check */
+	/* TODO add bounds check
+	 */
 	number_of_blocks    = output_data_size / hash_size;
 	remaining_data_size = output_data_size % hash_size;
 
@@ -314,7 +315,7 @@ int libluksde_password_pbkdf2(
 		switch( password_hashing_method )
 		{
 			case LIBLUKSDE_HASHING_METHOD_SHA1:
-	                	result = libhmac_sha1_calculate_hmac(
+				result = libhmac_sha1_calculate_hmac(
 				          password,
 				          password_length,
 				          data_buffer,
@@ -325,7 +326,7 @@ int libluksde_password_pbkdf2(
 				break;
 
 			case LIBLUKSDE_HASHING_METHOD_SHA224:
-	                	result = libhmac_sha224_calculate_hmac(
+				result = libhmac_sha224_calculate_hmac(
 				          password,
 				          password_length,
 				          data_buffer,
@@ -336,7 +337,7 @@ int libluksde_password_pbkdf2(
 				break;
 
 			case LIBLUKSDE_HASHING_METHOD_SHA256:
-	                	result = libhmac_sha256_calculate_hmac(
+				result = libhmac_sha256_calculate_hmac(
 				          password,
 				          password_length,
 				          data_buffer,
@@ -347,7 +348,7 @@ int libluksde_password_pbkdf2(
 				break;
 
 			case LIBLUKSDE_HASHING_METHOD_SHA512:
-	                	result = libhmac_sha512_calculate_hmac(
+				result = libhmac_sha512_calculate_hmac(
 				          password,
 				          password_length,
 				          data_buffer,

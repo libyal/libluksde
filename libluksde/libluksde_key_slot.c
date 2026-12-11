@@ -72,7 +72,7 @@ int libluksde_key_slot_initialize(
 		 error,
 		 LIBCERROR_ERROR_DOMAIN_MEMORY,
 		 LIBCERROR_MEMORY_ERROR_INSUFFICIENT,
-		 "%s: unable to create AES-CCM encrypted key.",
+		 "%s: unable to create key slot.",
 		 function );
 
 		goto on_error;
@@ -86,10 +86,15 @@ int libluksde_key_slot_initialize(
 		 error,
 		 LIBCERROR_ERROR_DOMAIN_MEMORY,
 		 LIBCERROR_MEMORY_ERROR_SET_FAILED,
-		 "%s: unable to clear AES-CCM encrypted key.",
+		 "%s: unable to clear key slot.",
 		 function );
 
-		goto on_error;
+		memory_free(
+		 *key_slot );
+
+		*key_slot = NULL;
+
+		return( -1 );
 	}
 	return( 1 );
 

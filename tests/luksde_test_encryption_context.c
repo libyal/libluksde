@@ -28,8 +28,8 @@
 #include <stdlib.h>
 #endif
 
-#include "luksde_test_libluksde.h"
 #include "luksde_test_libcerror.h"
+#include "luksde_test_libluksde.h"
 #include "luksde_test_macros.h"
 #include "luksde_test_memory.h"
 #include "luksde_test_unused.h"
@@ -874,17 +874,25 @@ on_error:
 int luksde_test_encryption_context_crypt(
      void )
 {
+	uint8_t key_data[ 32 ] = {
+		0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,
+		16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31 };
 	uint8_t encrypted_data[ 128 ];
 	uint8_t data[ 128 ];
+	uint8_t round_trip_data[ 128 ];
 
 	libcerror_error_t *error                           = NULL;
 	libluksde_encryption_context_t *encryption_context = NULL;
+	int data_index                                     = 0;
 	int result                                         = 0;
 
-	memory_set(
-	 encrypted_data,
-	 0,
-	 128 );
+	if( memory_set(
+	     encrypted_data,
+	     0,
+	     128 ) == NULL )
+	{
+		goto on_error;
+	}
 
 	/* Initialize test
 	 */
@@ -911,7 +919,75 @@ int luksde_test_encryption_context_crypt(
 
 	/* Test regular cases
 	 */
-/* TODO implement */
+	result = libluksde_encryption_context_set_key(
+	          encryption_context,
+	          key_data,
+	          32,
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LUKSDE_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	for( data_index = 0;
+	     data_index < 128;
+	     data_index++ )
+	{
+		data[ data_index ] = (uint8_t) data_index;
+	}
+
+	result = libluksde_encryption_context_crypt(
+	          encryption_context,
+	          LIBLUKSDE_ENCRYPTION_CRYPT_MODE_ENCRYPT,
+	          data,
+	          128,
+	          encrypted_data,
+	          128,
+	          0,
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LUKSDE_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libluksde_encryption_context_crypt(
+	          encryption_context,
+	          LIBLUKSDE_ENCRYPTION_CRYPT_MODE_DECRYPT,
+	          encrypted_data,
+	          128,
+	          round_trip_data,
+	          128,
+	          0,
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LUKSDE_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = memory_compare(
+	          data,
+	          round_trip_data,
+	          128 );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
 
 	/* Test error cases
 	 */
@@ -981,8 +1057,532 @@ int luksde_test_encryption_context_crypt(
 	libcerror_error_free(
 	 &error );
 
+	result = libluksde_encryption_context_crypt(
+	          encryption_context,
+	          LIBLUKSDE_ENCRYPTION_CRYPT_MODE_DECRYPT,
+	          encrypted_data,
+	          128,
+	          data,
+	          16,
+	          0,
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LUKSDE_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libluksde_encryption_context_crypt(
+	          encryption_context,
+	          LIBLUKSDE_ENCRYPTION_CRYPT_MODE_ENCRYPT,
+	          data,
+	          17,
+	          encrypted_data,
+	          128,
+	          0,
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LUKSDE_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libluksde_encryption_context_crypt(
+	          encryption_context,
+	          LIBLUKSDE_ENCRYPTION_CRYPT_MODE_DECRYPT,
+	          encrypted_data,
+	          17,
+	          round_trip_data,
+	          128,
+	          0,
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LUKSDE_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
 	/* Clean up
 	 */
+	result = libluksde_encryption_context_free(
+	          &encryption_context,
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LUKSDE_TEST_ASSERT_IS_NULL(
+	 "encryption_context",
+	 encryption_context );
+
+	LUKSDE_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( encryption_context != NULL )
+	{
+		libluksde_encryption_context_free(
+		 &encryption_context,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests the libluksde_encryption_context functions across all supported
+ * ciphers, chaining modes, and initialization vector modes
+ * Returns 1 if successful or 0 if not
+ */
+int luksde_test_encryption_context_crypt_modes(
+     void )
+{
+	uint8_t key_data[ 32 ] = {
+		0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,
+		16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31 };
+	int test_methods[ 14 ] = {
+		LIBLUKSDE_ENCRYPTION_METHOD_AES,
+		LIBLUKSDE_ENCRYPTION_METHOD_AES,
+		LIBLUKSDE_ENCRYPTION_METHOD_AES,
+		LIBLUKSDE_ENCRYPTION_METHOD_AES,
+		LIBLUKSDE_ENCRYPTION_METHOD_AES,
+		LIBLUKSDE_ENCRYPTION_METHOD_AES,
+		LIBLUKSDE_ENCRYPTION_METHOD_AES,
+		LIBLUKSDE_ENCRYPTION_METHOD_AES,
+		LIBLUKSDE_ENCRYPTION_METHOD_BLOWFISH,
+		LIBLUKSDE_ENCRYPTION_METHOD_BLOWFISH,
+		LIBLUKSDE_ENCRYPTION_METHOD_ARC4,
+		LIBLUKSDE_ENCRYPTION_METHOD_ARC4,
+		LIBLUKSDE_ENCRYPTION_METHOD_SERPENT,
+		LIBLUKSDE_ENCRYPTION_METHOD_SERPENT };
+	int test_chaining_modes[ 14 ] = {
+		LIBLUKSDE_ENCRYPTION_CHAINING_MODE_CBC,
+		LIBLUKSDE_ENCRYPTION_CHAINING_MODE_CBC,
+		LIBLUKSDE_ENCRYPTION_CHAINING_MODE_CBC,
+		LIBLUKSDE_ENCRYPTION_CHAINING_MODE_CBC,
+		LIBLUKSDE_ENCRYPTION_CHAINING_MODE_CBC,
+		LIBLUKSDE_ENCRYPTION_CHAINING_MODE_CBC,
+		LIBLUKSDE_ENCRYPTION_CHAINING_MODE_ECB,
+		LIBLUKSDE_ENCRYPTION_CHAINING_MODE_XTS,
+		LIBLUKSDE_ENCRYPTION_CHAINING_MODE_CBC,
+		LIBLUKSDE_ENCRYPTION_CHAINING_MODE_ECB,
+		LIBLUKSDE_ENCRYPTION_CHAINING_MODE_CBC,
+		LIBLUKSDE_ENCRYPTION_CHAINING_MODE_ECB,
+		LIBLUKSDE_ENCRYPTION_CHAINING_MODE_CBC,
+		LIBLUKSDE_ENCRYPTION_CHAINING_MODE_ECB };
+	int test_iv_modes[ 14 ] = {
+		LIBLUKSDE_INITIALIZATION_VECTOR_MODE_ESSIV,
+		LIBLUKSDE_INITIALIZATION_VECTOR_MODE_ESSIV,
+		LIBLUKSDE_INITIALIZATION_VECTOR_MODE_BENBI,
+		LIBLUKSDE_INITIALIZATION_VECTOR_MODE_PLAIN32,
+		LIBLUKSDE_INITIALIZATION_VECTOR_MODE_PLAIN64,
+		LIBLUKSDE_INITIALIZATION_VECTOR_MODE_NULL,
+		LIBLUKSDE_INITIALIZATION_VECTOR_MODE_NONE,
+		LIBLUKSDE_INITIALIZATION_VECTOR_MODE_PLAIN64,
+		LIBLUKSDE_INITIALIZATION_VECTOR_MODE_PLAIN64,
+		LIBLUKSDE_INITIALIZATION_VECTOR_MODE_NONE,
+		LIBLUKSDE_INITIALIZATION_VECTOR_MODE_PLAIN64,
+		LIBLUKSDE_INITIALIZATION_VECTOR_MODE_NONE,
+		LIBLUKSDE_INITIALIZATION_VECTOR_MODE_PLAIN64,
+		LIBLUKSDE_INITIALIZATION_VECTOR_MODE_NONE };
+	int test_essiv_methods[ 14 ] = {
+		LIBLUKSDE_HASHING_METHOD_SHA1,
+		LIBLUKSDE_HASHING_METHOD_SHA256,
+		LIBLUKSDE_HASHING_METHOD_UNKNOWN,
+		LIBLUKSDE_HASHING_METHOD_UNKNOWN,
+		LIBLUKSDE_HASHING_METHOD_UNKNOWN,
+		LIBLUKSDE_HASHING_METHOD_UNKNOWN,
+		LIBLUKSDE_HASHING_METHOD_UNKNOWN,
+		LIBLUKSDE_HASHING_METHOD_UNKNOWN,
+		LIBLUKSDE_HASHING_METHOD_UNKNOWN,
+		LIBLUKSDE_HASHING_METHOD_UNKNOWN,
+		LIBLUKSDE_HASHING_METHOD_UNKNOWN,
+		LIBLUKSDE_HASHING_METHOD_UNKNOWN,
+		LIBLUKSDE_HASHING_METHOD_UNKNOWN,
+		LIBLUKSDE_HASHING_METHOD_UNKNOWN };
+	size_t test_key_sizes[ 14 ] = {
+		32, 32, 32, 32, 32, 32, 32, 32,
+		16, 16, 16, 16, 32, 32 };
+	uint8_t data[ 128 ];
+	uint8_t encrypted_data[ 128 ];
+	uint8_t round_trip_data[ 128 ];
+
+	libcerror_error_t *error                           = NULL;
+	libluksde_encryption_context_t *encryption_context = NULL;
+	int data_index                                     = 0;
+	int result                                         = 0;
+	int test_index                                     = 0;
+
+	for( data_index = 0;
+	     data_index < 128;
+	     data_index++ )
+	{
+		data[ data_index ] = (uint8_t) data_index;
+	}
+	for( test_index = 0;
+	     test_index < 14;
+	     test_index++ )
+	{
+		result = libluksde_encryption_context_initialize(
+		          &encryption_context,
+		          test_methods[ test_index ],
+		          test_chaining_modes[ test_index ],
+		          test_iv_modes[ test_index ],
+		          test_essiv_methods[ test_index ],
+		          &error );
+
+		LUKSDE_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		LUKSDE_TEST_ASSERT_IS_NOT_NULL(
+		 "encryption_context",
+		 encryption_context );
+
+		LUKSDE_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		result = libluksde_encryption_context_set_key(
+		          encryption_context,
+		          key_data,
+		          test_key_sizes[ test_index ],
+		          &error );
+
+		LUKSDE_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		LUKSDE_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		if( memory_set(
+		     encrypted_data,
+		     0,
+		     128 ) == NULL )
+		{
+			goto on_error;
+		}
+		if( memory_set(
+		     round_trip_data,
+		     0,
+		     128 ) == NULL )
+		{
+			goto on_error;
+		}
+		result = libluksde_encryption_context_crypt(
+		          encryption_context,
+		          LIBLUKSDE_ENCRYPTION_CRYPT_MODE_ENCRYPT,
+		          data,
+		          128,
+		          encrypted_data,
+		          128,
+		          1,
+		          &error );
+
+		LUKSDE_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		LUKSDE_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		result = libluksde_encryption_context_crypt(
+		          encryption_context,
+		          LIBLUKSDE_ENCRYPTION_CRYPT_MODE_DECRYPT,
+		          encrypted_data,
+		          128,
+		          round_trip_data,
+		          128,
+		          1,
+		          &error );
+
+		LUKSDE_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		LUKSDE_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		result = memory_compare(
+		          data,
+		          round_trip_data,
+		          128 );
+
+		LUKSDE_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 0 );
+
+		result = libluksde_encryption_context_free(
+		          &encryption_context,
+		          &error );
+
+		LUKSDE_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		LUKSDE_TEST_ASSERT_IS_NULL(
+		 "encryption_context",
+		 encryption_context );
+
+		LUKSDE_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+	}
+	/* Test ESSIV initialization failure cleanup across non-AES ciphers and AES-XTS
+	 */
+	result = libluksde_encryption_context_initialize(
+	          &encryption_context,
+	          LIBLUKSDE_ENCRYPTION_METHOD_AES,
+	          LIBLUKSDE_ENCRYPTION_CHAINING_MODE_XTS,
+	          LIBLUKSDE_INITIALIZATION_VECTOR_MODE_ESSIV,
+	          LIBLUKSDE_HASHING_METHOD_SHA256,
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LUKSDE_TEST_ASSERT_IS_NULL(
+	 "encryption_context",
+	 encryption_context );
+
+	LUKSDE_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libluksde_encryption_context_initialize(
+	          &encryption_context,
+	          LIBLUKSDE_ENCRYPTION_METHOD_BLOWFISH,
+	          LIBLUKSDE_ENCRYPTION_CHAINING_MODE_CBC,
+	          LIBLUKSDE_INITIALIZATION_VECTOR_MODE_ESSIV,
+	          LIBLUKSDE_HASHING_METHOD_SHA256,
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LUKSDE_TEST_ASSERT_IS_NULL(
+	 "encryption_context",
+	 encryption_context );
+
+	LUKSDE_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libluksde_encryption_context_initialize(
+	          &encryption_context,
+	          LIBLUKSDE_ENCRYPTION_METHOD_ARC4,
+	          LIBLUKSDE_ENCRYPTION_CHAINING_MODE_CBC,
+	          LIBLUKSDE_INITIALIZATION_VECTOR_MODE_ESSIV,
+	          LIBLUKSDE_HASHING_METHOD_SHA256,
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LUKSDE_TEST_ASSERT_IS_NULL(
+	 "encryption_context",
+	 encryption_context );
+
+	LUKSDE_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libluksde_encryption_context_initialize(
+	          &encryption_context,
+	          LIBLUKSDE_ENCRYPTION_METHOD_SERPENT,
+	          LIBLUKSDE_ENCRYPTION_CHAINING_MODE_CBC,
+	          LIBLUKSDE_INITIALIZATION_VECTOR_MODE_ESSIV,
+	          LIBLUKSDE_HASHING_METHOD_SHA256,
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LUKSDE_TEST_ASSERT_IS_NULL(
+	 "encryption_context",
+	 encryption_context );
+
+	LUKSDE_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test unsupported ESSIV hashing method in set_key
+	 */
+	result = libluksde_encryption_context_initialize(
+	          &encryption_context,
+	          LIBLUKSDE_ENCRYPTION_METHOD_AES,
+	          LIBLUKSDE_ENCRYPTION_CHAINING_MODE_CBC,
+	          LIBLUKSDE_INITIALIZATION_VECTOR_MODE_ESSIV,
+	          LIBLUKSDE_HASHING_METHOD_UNKNOWN,
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LUKSDE_TEST_ASSERT_IS_NOT_NULL(
+	 "encryption_context",
+	 encryption_context );
+
+	LUKSDE_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libluksde_encryption_context_set_key(
+	          encryption_context,
+	          key_data,
+	          32,
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LUKSDE_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libluksde_encryption_context_free(
+	          &encryption_context,
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LUKSDE_TEST_ASSERT_IS_NULL(
+	 "encryption_context",
+	 encryption_context );
+
+	LUKSDE_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test unsupported initialization vector mode in crypt
+	 */
+	result = libluksde_encryption_context_initialize(
+	          &encryption_context,
+	          LIBLUKSDE_ENCRYPTION_METHOD_AES,
+	          LIBLUKSDE_ENCRYPTION_CHAINING_MODE_CBC,
+	          LIBLUKSDE_INITIALIZATION_VECTOR_MODE_UNKNOWN,
+	          LIBLUKSDE_HASHING_METHOD_UNKNOWN,
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LUKSDE_TEST_ASSERT_IS_NOT_NULL(
+	 "encryption_context",
+	 encryption_context );
+
+	LUKSDE_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libluksde_encryption_context_set_key(
+	          encryption_context,
+	          key_data,
+	          32,
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LUKSDE_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libluksde_encryption_context_crypt(
+	          encryption_context,
+	          LIBLUKSDE_ENCRYPTION_CRYPT_MODE_ENCRYPT,
+	          data,
+	          128,
+	          encrypted_data,
+	          128,
+	          0,
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LUKSDE_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
 	result = libluksde_encryption_context_free(
 	          &encryption_context,
 	          &error );
@@ -1052,6 +1652,10 @@ int main(
 	 "libluksde_encryption_context_crypt",
 	 luksde_test_encryption_context_crypt );
 
+	LUKSDE_TEST_RUN(
+	 "libluksde_encryption_context_crypt_modes",
+	 luksde_test_encryption_context_crypt_modes );
+
 #endif /* defined( __GNUC__ ) && !defined( LIBLUKSDE_DLL_IMPORT ) */
 
 	return( EXIT_SUCCESS );
@@ -1061,6 +1665,6 @@ int main(
 on_error:
 	return( EXIT_FAILURE );
 
-#endif /* defined( __GNUC__ ) && !defined( LIBLUKSDE_DLL_IMPORT ) */
+#endif
 }
 

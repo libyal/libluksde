@@ -26,8 +26,8 @@
 #include <types.h>
 
 #include "libluksde_extern.h"
-#include "libluksde_libcerror.h"
 #include "libluksde_libbfio.h"
+#include "libluksde_libcerror.h"
 
 #if defined( __cplusplus )
 extern "C" {

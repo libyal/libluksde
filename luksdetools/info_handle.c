@@ -28,6 +28,7 @@
 #include <types.h>
 #include <wide_string.h>
 
+#include "info_handle.h"
 #include "luksdetools_input.h"
 #include "luksdetools_libbfio.h"
 #include "luksdetools_libcerror.h"
@@ -35,7 +36,6 @@
 #include "luksdetools_libfguid.h"
 #include "luksdetools_libluksde.h"
 #include "luksdetools_libuna.h"
-#include "info_handle.h"
 
 #if !defined( LIBLUKSDE_HAVE_BFIO )
 
@@ -457,7 +457,7 @@ int info_handle_set_password(
 		 error,
 		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
 		 LIBCERROR_ARGUMENT_ERROR_INVALID_VALUE,
-		 "%s: invalid mount handle.",
+		 "%s: invalid info handle.",
 		 function );
 
 		return( -1 );
@@ -765,10 +765,20 @@ int info_handle_open(
 
 				goto on_error;
 			}
-			memory_set(
-			 password,
-			 0,
-			 64 );
+			if( memory_set(
+			     password,
+			     0,
+			     64 ) == NULL )
+			{
+				libcerror_error_set(
+				 error,
+				 LIBCERROR_ERROR_DOMAIN_MEMORY,
+				 LIBCERROR_MEMORY_ERROR_SET_FAILED,
+				 "%s: unable to clear password.",
+				 function );
+
+				goto on_error;
+			}
 		}
 		fprintf(
 		 stdout,
@@ -939,18 +949,18 @@ int info_handle_guid_value_fprint(
 	}
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
 	result = libfguid_identifier_copy_to_utf16_string(
-		  guid,
-		  (uint16_t *) guid_string,
-		  48,
-		  LIBFGUID_STRING_FORMAT_FLAG_USE_LOWER_CASE,
-		  error );
+	          guid,
+	          (uint16_t *) guid_string,
+	          48,
+	          LIBFGUID_STRING_FORMAT_FLAG_USE_LOWER_CASE,
+	          error );
 #else
 	result = libfguid_identifier_copy_to_utf8_string(
-		  guid,
-		  (uint8_t *) guid_string,
-		  48,
-		  LIBFGUID_STRING_FORMAT_FLAG_USE_LOWER_CASE,
-		  error );
+	          guid,
+	          (uint8_t *) guid_string,
+	          48,
+	          LIBFGUID_STRING_FORMAT_FLAG_USE_LOWER_CASE,
+	          error );
 #endif
 	if( result != 1 )
 	{
@@ -1003,7 +1013,7 @@ int info_handle_volume_fprint(
 {
 	uint8_t guid_data[ 16 ];
 
-	static char *function        = "luksdeinfo_volume_info_fprint";
+	static char *function        = "info_handle_volume_fprint";
 	int encryption_chaining_mode = 0;
 	int encryption_method        = 0;
 	int result                   = 0;
@@ -1188,7 +1198,8 @@ int info_handle_volume_fprint(
 		 info_handle->notify_stream,
 		 "\tIs locked\n" );
 	}
-/* TODO add more info */
+	/* TODO add more info
+	 */
 
 	fprintf(
 	 info_handle->notify_stream,

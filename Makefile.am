@@ -69,9 +69,9 @@ DISTCLEANFILES = \
 	config.log \
 	libluksde.pc \
 	libluksde.spec \
+	po/Makevars \
 	Makefile \
-	Makefile.in \
-	po/Makevars
+	Makefile.in
 
 pkgconfigdir = $(libdir)/pkgconfig
 

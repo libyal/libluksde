@@ -31,8 +31,8 @@
 #include "libluksde_libbfio.h"
 #include "libluksde_libcerror.h"
 #include "libluksde_libcthreads.h"
-#include "libluksde_types.h"
 #include "libluksde_sector_data_vector.h"
+#include "libluksde_types.h"
 #include "libluksde_volume_header.h"
 
 #if defined( __cplusplus )
@@ -63,7 +63,7 @@ struct libluksde_internal_volume
 	 */
 	uint8_t *user_password;
 
-        /* User password size
+	/* The user password size
 	 */
 	size_t user_password_size;
 

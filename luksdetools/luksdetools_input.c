@@ -40,8 +40,8 @@
 #include <windows.h>
 #endif
 
-#include "luksdetools_libcerror.h"
 #include "luksdetools_input.h"
+#include "luksdetools_libcerror.h"
 
 /* Prompts the user for a password
  * Returns 1 if successful or -1 on error

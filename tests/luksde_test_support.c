@@ -278,6 +278,22 @@ int luksde_test_check_volume_signature(
 	libcerror_error_free(
 	 &error );
 
+	result = libluksde_check_volume_signature(
+	          "nonexistent_volume_signature_file.raw",
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LUKSDE_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
 	if( source != NULL )
 	{
 #if defined( HAVE_LUKSDE_TEST_MEMORY )

@@ -48,16 +48,20 @@
 enum LIBLUKSDE_ACCESS_FLAGS
 {
 	LIBLUKSDE_ACCESS_FLAG_READ			= 0x01,
-/* Reserved: not supported yet */
+
+	/* Reserved: not supported yet
+	 */
 	LIBLUKSDE_ACCESS_FLAG_WRITE			= 0x02
 };
 
 /* The file access macros
  */
 #define LIBLUKSDE_OPEN_READ				( LIBLUKSDE_ACCESS_FLAG_READ )
-/* Reserved: not supported yet */
+/* Reserved: not supported yet
+ */
 #define LIBLUKSDE_OPEN_WRITE				( LIBLUKSDE_ACCESS_FLAG_WRITE )
-/* Reserved: not supported yet */
+/* Reserved: not supported yet
+ */
 #define LIBLUKSDE_OPEN_READ_WRITE			( LIBLUKSDE_ACCESS_FLAG_READ | LIBLUKSDE_ACCESS_FLAG_WRITE )
 
 /* The encryption methods
@@ -139,11 +143,11 @@ enum LIBLUKSDE_ENCRYPTION_MODES
  * derivation to run unbounded, exhausting the time budget of a fuzzer or any
  * time limited caller.
  *
- * 2^20 - 1 (1,048,575) comfortably covers the iteration counts used by
- * legitimate LUKS1 volumes (typically 10^3 to 10^6) while bounding the worst
- * case work a single key derivation can perform to a few seconds.
+ * 2^22 - 1 (4,194,303) comfortably covers the iteration counts used by
+ * legitimate LUKS1 volumes (the dfvfs test data uses 2,545,086) while bounding
+ * the worst case work a single key derivation can perform.
  */
-#define LIBLUKSDE_PASSWORD_PBKDF2_MAXIMUM_ITERATIONS	1048575  /* 2^20 - 1 */
+#define LIBLUKSDE_PASSWORD_PBKDF2_MAXIMUM_ITERATIONS	4194303  /* 2^22 - 1 */
 
 #endif /* !defined( _LIBLUKSDE_INTERNAL_DEFINITIONS_H ) */
 

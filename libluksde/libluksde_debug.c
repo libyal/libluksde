@@ -22,8 +22,8 @@
 #include <common.h>
 #include <memory.h>
 #include <narrow_string.h>
-#include <types.h>
 #include <system_string.h>
+#include <types.h>
 #include <wide_string.h>
 
 #include "libluksde_debug.h"
@@ -63,18 +63,18 @@ int libluksde_debug_print_string_value(
 	}
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
 	result = libuna_utf16_string_size_from_byte_stream(
-		  byte_stream,
-		  byte_stream_size,
-		  ascii_codepage,
-		  &string_size,
-		  error );
+	          byte_stream,
+	          byte_stream_size,
+	          ascii_codepage,
+	          &string_size,
+	          error );
 #else
 	result = libuna_utf8_string_size_from_byte_stream(
-		  byte_stream,
-		  byte_stream_size,
-		  ascii_codepage,
-		  &string_size,
-		  error );
+	          byte_stream,
+	          byte_stream_size,
+	          ascii_codepage,
+	          &string_size,
+	          error );
 #endif
 	if( result != 1 )
 	{
@@ -100,7 +100,7 @@ int libluksde_debug_print_string_value(
 		goto on_error;
 	}
 	string = system_string_allocate(
-			string_size );
+	          string_size );
 
 	if( string == NULL )
 	{
@@ -115,20 +115,20 @@ int libluksde_debug_print_string_value(
 	}
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
 	result = libuna_utf16_string_copy_from_byte_stream(
-		  (libuna_utf16_character_t *) string,
-		  string_size,
-		  byte_stream,
-		  byte_stream_size,
-		  ascii_codepage,
-		  error );
+	          (libuna_utf16_character_t *) string,
+	          string_size,
+	          byte_stream,
+	          byte_stream_size,
+	          ascii_codepage,
+	          error );
 #else
 	result = libuna_utf8_string_copy_from_byte_stream(
-		  (libuna_utf8_character_t *) string,
-		  string_size,
-		  byte_stream,
-		  byte_stream_size,
-		  ascii_codepage,
-		  error );
+	          (libuna_utf8_character_t *) string,
+	          string_size,
+	          byte_stream,
+	          byte_stream_size,
+	          ascii_codepage,
+	          error );
 #endif
 	if( result != 1 )
 	{
@@ -237,5 +237,5 @@ int libluksde_debug_print_read_offsets(
 	return( 1 );
 }
 
-#endif
+#endif /* defined( HAVE_DEBUG_OUTPUT ) */
 

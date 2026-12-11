@@ -28,8 +28,8 @@
  */
 #if defined( HAVE_LOCAL_LIBFCRYPTO )
 
-#include <libfcrypto_definitions.h>
 #include <libfcrypto_blowfish_context.h>
+#include <libfcrypto_definitions.h>
 #include <libfcrypto_des3_context.h>
 #include <libfcrypto_rc4_context.h>
 #include <libfcrypto_serpent_context.h>

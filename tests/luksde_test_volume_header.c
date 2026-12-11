@@ -37,6 +37,7 @@
 #include "luksde_test_memory.h"
 #include "luksde_test_unused.h"
 
+#include "../libluksde/libluksde_definitions.h"
 #include "../libluksde/libluksde_volume_header.h"
 
 uint8_t luksde_test_volume_header_data1[ 4096 ] = {
@@ -777,6 +778,26 @@ int luksde_test_volume_header_read_data_v2(
 	 "error",
 	 error );
 
+	/* Test error case where the format version is 2 and data size is too small
+	 */
+	result = libluksde_volume_header_read_data(
+	          volume_header,
+	          volume_header_data,
+	          592,
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LUKSDE_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
 	/* Test error case where the volume identifier is invalid
 	 */
 	if( memory_set(
@@ -1229,6 +1250,622 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the libluksde_volume_header_get_volume_identifier function
+ * Returns 1 if successful or 0 if not
+ */
+int luksde_test_volume_header_get_volume_identifier(
+     libluksde_volume_header_t *volume_header )
+{
+	uint8_t expected_uuid_data[ 16 ] = {
+		0x22, 0x81, 0x43, 0xca, 0xa7, 0xb2, 0x40, 0x62,
+		0x98, 0x5e, 0x2f, 0x7b, 0xa8, 0x9a, 0x27, 0xce };
+	uint8_t uuid_data[ 16 ];
+
+	libcerror_error_t *error = NULL;
+	int result               = 0;
+
+	if( memory_set(
+	     uuid_data,
+	     0,
+	     16 ) == NULL )
+	{
+		goto on_error;
+	}
+
+	/* Test regular cases
+	 */
+	result = libluksde_volume_header_get_volume_identifier(
+	          volume_header,
+	          uuid_data,
+	          16,
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LUKSDE_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = memory_compare(
+	          uuid_data,
+	          expected_uuid_data,
+	          16 );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	/* Test error cases
+	 */
+	result = libluksde_volume_header_get_volume_identifier(
+	          NULL,
+	          uuid_data,
+	          16,
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LUKSDE_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libluksde_volume_header_get_volume_identifier(
+	          volume_header,
+	          NULL,
+	          16,
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LUKSDE_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libluksde_volume_header_get_volume_identifier(
+	          volume_header,
+	          uuid_data,
+	          15,
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LUKSDE_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libluksde_volume_header_get_volume_identifier(
+	          volume_header,
+	          uuid_data,
+	          (size_t) SSIZE_MAX + 1,
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LUKSDE_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	return( 0 );
+}
+
+/* Tests the libluksde_volume_parse_encryption_method function
+ * Returns 1 if successful or 0 if not
+ */
+int luksde_test_volume_parse_encryption_method(
+     void )
+{
+	const char *test_names[ 15 ] = {
+		"aes", "AES",
+		"arc4", "ARC4",
+		"blowfish", "BLOWFISH",
+		"cast5", "CAST5",
+		"cast6", "CAST6",
+		"serpent", "SERPENT",
+		"twofish", "TWOFISH",
+		"unknown" };
+	int expected_methods[ 15 ] = {
+		LIBLUKSDE_ENCRYPTION_METHOD_AES, LIBLUKSDE_ENCRYPTION_METHOD_AES,
+		LIBLUKSDE_ENCRYPTION_METHOD_ARC4, LIBLUKSDE_ENCRYPTION_METHOD_ARC4,
+		LIBLUKSDE_ENCRYPTION_METHOD_BLOWFISH, LIBLUKSDE_ENCRYPTION_METHOD_BLOWFISH,
+		LIBLUKSDE_ENCRYPTION_METHOD_CAST5, LIBLUKSDE_ENCRYPTION_METHOD_CAST5,
+		LIBLUKSDE_ENCRYPTION_METHOD_CAST6, LIBLUKSDE_ENCRYPTION_METHOD_CAST6,
+		LIBLUKSDE_ENCRYPTION_METHOD_SERPENT, LIBLUKSDE_ENCRYPTION_METHOD_SERPENT,
+		LIBLUKSDE_ENCRYPTION_METHOD_TWOFISH, LIBLUKSDE_ENCRYPTION_METHOD_TWOFISH,
+		LIBLUKSDE_ENCRYPTION_METHOD_UNKNOWN };
+
+	libcerror_error_t *error                 = NULL;
+	libluksde_volume_header_t *volume_header = NULL;
+	int result                               = 0;
+	int test_index                           = 0;
+
+	/* Initialize test
+	 */
+	result = libluksde_volume_header_initialize(
+	          &volume_header,
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LUKSDE_TEST_ASSERT_IS_NOT_NULL(
+	 "volume_header",
+	 volume_header );
+
+	LUKSDE_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test regular cases
+	 */
+	for( test_index = 0;
+	     test_index < 15;
+	     test_index++ )
+	{
+		volume_header->encryption_method = LIBLUKSDE_ENCRYPTION_METHOD_UNKNOWN;
+
+		result = libluksde_volume_parse_encryption_method(
+		          volume_header,
+		          (const uint8_t *) test_names[ test_index ],
+		          &error );
+
+		LUKSDE_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		LUKSDE_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		LUKSDE_TEST_ASSERT_EQUAL_INT(
+		 "volume_header->encryption_method",
+		 volume_header->encryption_method,
+		 expected_methods[ test_index ] );
+	}
+	/* Test error cases
+	 */
+	result = libluksde_volume_parse_encryption_method(
+	          NULL,
+	          (const uint8_t *) "aes",
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LUKSDE_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libluksde_volume_parse_encryption_method(
+	          volume_header,
+	          NULL,
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LUKSDE_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Clean up
+	 */
+	result = libluksde_volume_header_free(
+	          &volume_header,
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LUKSDE_TEST_ASSERT_IS_NULL(
+	 "volume_header",
+	 volume_header );
+
+	LUKSDE_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( volume_header != NULL )
+	{
+		libluksde_volume_header_free(
+		 &volume_header,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests the libluksde_volume_parse_encryption_mode function
+ * Returns 1 if successful or 0 if not
+ */
+int luksde_test_volume_parse_encryption_mode(
+     void )
+{
+	const char *test_modes[ 20 ] = {
+		"cbc-benbi", "CBC-BENBI",
+		"cbc-essiv:sha1", "CBC-ESSIV:SHA1",
+		"cbc-essiv:sha256", "CBC-ESSIV:SHA256",
+		"cbc-lmk", "CBC-LMK",
+		"cbc-null", "CBC-NULL",
+		"cbc-plain", "CBC-PLAIN",
+		"cbc-plain64", "CBC-PLAIN64",
+		"ecb", "ECB",
+		"xts-plain64", "XTS-PLAIN64",
+		"cbc-unknown",
+		"unknown" };
+	int expected_chaining_modes[ 20 ] = {
+		LIBLUKSDE_ENCRYPTION_CHAINING_MODE_CBC, LIBLUKSDE_ENCRYPTION_CHAINING_MODE_CBC,
+		LIBLUKSDE_ENCRYPTION_CHAINING_MODE_CBC, LIBLUKSDE_ENCRYPTION_CHAINING_MODE_CBC,
+		LIBLUKSDE_ENCRYPTION_CHAINING_MODE_CBC, LIBLUKSDE_ENCRYPTION_CHAINING_MODE_CBC,
+		LIBLUKSDE_ENCRYPTION_CHAINING_MODE_CBC, LIBLUKSDE_ENCRYPTION_CHAINING_MODE_CBC,
+		LIBLUKSDE_ENCRYPTION_CHAINING_MODE_CBC, LIBLUKSDE_ENCRYPTION_CHAINING_MODE_CBC,
+		LIBLUKSDE_ENCRYPTION_CHAINING_MODE_CBC, LIBLUKSDE_ENCRYPTION_CHAINING_MODE_CBC,
+		LIBLUKSDE_ENCRYPTION_CHAINING_MODE_CBC, LIBLUKSDE_ENCRYPTION_CHAINING_MODE_CBC,
+		LIBLUKSDE_ENCRYPTION_CHAINING_MODE_ECB, LIBLUKSDE_ENCRYPTION_CHAINING_MODE_ECB,
+		LIBLUKSDE_ENCRYPTION_CHAINING_MODE_XTS, LIBLUKSDE_ENCRYPTION_CHAINING_MODE_XTS,
+		LIBLUKSDE_ENCRYPTION_CHAINING_MODE_CBC,
+		LIBLUKSDE_ENCRYPTION_CHAINING_MODE_UNKNOWN };
+	int expected_iv_modes[ 20 ] = {
+		LIBLUKSDE_INITIALIZATION_VECTOR_MODE_BENBI, LIBLUKSDE_INITIALIZATION_VECTOR_MODE_BENBI,
+		LIBLUKSDE_INITIALIZATION_VECTOR_MODE_ESSIV, LIBLUKSDE_INITIALIZATION_VECTOR_MODE_ESSIV,
+		LIBLUKSDE_INITIALIZATION_VECTOR_MODE_ESSIV, LIBLUKSDE_INITIALIZATION_VECTOR_MODE_ESSIV,
+		LIBLUKSDE_INITIALIZATION_VECTOR_MODE_LMK, LIBLUKSDE_INITIALIZATION_VECTOR_MODE_LMK,
+		LIBLUKSDE_INITIALIZATION_VECTOR_MODE_NULL, LIBLUKSDE_INITIALIZATION_VECTOR_MODE_NULL,
+		LIBLUKSDE_INITIALIZATION_VECTOR_MODE_PLAIN32, LIBLUKSDE_INITIALIZATION_VECTOR_MODE_PLAIN32,
+		LIBLUKSDE_INITIALIZATION_VECTOR_MODE_PLAIN64, LIBLUKSDE_INITIALIZATION_VECTOR_MODE_PLAIN64,
+		LIBLUKSDE_INITIALIZATION_VECTOR_MODE_NONE, LIBLUKSDE_INITIALIZATION_VECTOR_MODE_NONE,
+		LIBLUKSDE_INITIALIZATION_VECTOR_MODE_PLAIN64, LIBLUKSDE_INITIALIZATION_VECTOR_MODE_PLAIN64,
+		LIBLUKSDE_INITIALIZATION_VECTOR_MODE_NONE,
+		LIBLUKSDE_INITIALIZATION_VECTOR_MODE_UNKNOWN };
+	int expected_essiv_methods[ 20 ] = {
+		LIBLUKSDE_HASHING_METHOD_UNKNOWN, LIBLUKSDE_HASHING_METHOD_UNKNOWN,
+		LIBLUKSDE_HASHING_METHOD_SHA1, LIBLUKSDE_HASHING_METHOD_SHA1,
+		LIBLUKSDE_HASHING_METHOD_SHA256, LIBLUKSDE_HASHING_METHOD_SHA256,
+		LIBLUKSDE_HASHING_METHOD_UNKNOWN, LIBLUKSDE_HASHING_METHOD_UNKNOWN,
+		LIBLUKSDE_HASHING_METHOD_UNKNOWN, LIBLUKSDE_HASHING_METHOD_UNKNOWN,
+		LIBLUKSDE_HASHING_METHOD_UNKNOWN, LIBLUKSDE_HASHING_METHOD_UNKNOWN,
+		LIBLUKSDE_HASHING_METHOD_UNKNOWN, LIBLUKSDE_HASHING_METHOD_UNKNOWN,
+		LIBLUKSDE_HASHING_METHOD_UNKNOWN, LIBLUKSDE_HASHING_METHOD_UNKNOWN,
+		LIBLUKSDE_HASHING_METHOD_UNKNOWN, LIBLUKSDE_HASHING_METHOD_UNKNOWN,
+		LIBLUKSDE_HASHING_METHOD_UNKNOWN,
+		LIBLUKSDE_HASHING_METHOD_UNKNOWN };
+
+	libcerror_error_t *error                 = NULL;
+	libluksde_volume_header_t *volume_header = NULL;
+	int result                               = 0;
+	int test_index                           = 0;
+
+	/* Initialize test
+	 */
+	result = libluksde_volume_header_initialize(
+	          &volume_header,
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LUKSDE_TEST_ASSERT_IS_NOT_NULL(
+	 "volume_header",
+	 volume_header );
+
+	LUKSDE_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test regular cases
+	 */
+	for( test_index = 0;
+	     test_index < 20;
+	     test_index++ )
+	{
+		volume_header->encryption_chaining_mode   = LIBLUKSDE_ENCRYPTION_CHAINING_MODE_UNKNOWN;
+		volume_header->initialization_vector_mode = LIBLUKSDE_INITIALIZATION_VECTOR_MODE_UNKNOWN;
+		volume_header->essiv_hashing_method       = LIBLUKSDE_HASHING_METHOD_UNKNOWN;
+
+		result = libluksde_volume_parse_encryption_mode(
+		          volume_header,
+		          (const uint8_t *) test_modes[ test_index ],
+		          &error );
+
+		LUKSDE_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		LUKSDE_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		LUKSDE_TEST_ASSERT_EQUAL_INT(
+		 "volume_header->encryption_chaining_mode",
+		 volume_header->encryption_chaining_mode,
+		 expected_chaining_modes[ test_index ] );
+
+		LUKSDE_TEST_ASSERT_EQUAL_INT(
+		 "volume_header->initialization_vector_mode",
+		 volume_header->initialization_vector_mode,
+		 expected_iv_modes[ test_index ] );
+
+		LUKSDE_TEST_ASSERT_EQUAL_INT(
+		 "volume_header->essiv_hashing_method",
+		 volume_header->essiv_hashing_method,
+		 expected_essiv_methods[ test_index ] );
+	}
+	/* Test error cases
+	 */
+	result = libluksde_volume_parse_encryption_mode(
+	          NULL,
+	          (const uint8_t *) "cbc-plain",
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LUKSDE_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libluksde_volume_parse_encryption_mode(
+	          volume_header,
+	          NULL,
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LUKSDE_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Clean up
+	 */
+	result = libluksde_volume_header_free(
+	          &volume_header,
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LUKSDE_TEST_ASSERT_IS_NULL(
+	 "volume_header",
+	 volume_header );
+
+	LUKSDE_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( volume_header != NULL )
+	{
+		libluksde_volume_header_free(
+		 &volume_header,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests the libluksde_volume_parse_hashing_method function
+ * Returns 1 if successful or 0 if not
+ */
+int luksde_test_volume_parse_hashing_method(
+     void )
+{
+	const char *test_methods[ 11 ] = {
+		"ripemd160", "RIPEMD160",
+		"sha1", "SHA1",
+		"sha224", "SHA224",
+		"sha256", "SHA256",
+		"sha512", "SHA512",
+		"unknown" };
+	int expected_methods[ 11 ] = {
+		LIBLUKSDE_HASHING_METHOD_RIPEMD160, LIBLUKSDE_HASHING_METHOD_RIPEMD160,
+		LIBLUKSDE_HASHING_METHOD_SHA1, LIBLUKSDE_HASHING_METHOD_SHA1,
+		LIBLUKSDE_HASHING_METHOD_SHA224, LIBLUKSDE_HASHING_METHOD_SHA224,
+		LIBLUKSDE_HASHING_METHOD_SHA256, LIBLUKSDE_HASHING_METHOD_SHA256,
+		LIBLUKSDE_HASHING_METHOD_SHA512, LIBLUKSDE_HASHING_METHOD_SHA512,
+		LIBLUKSDE_HASHING_METHOD_UNKNOWN };
+
+	libcerror_error_t *error                 = NULL;
+	libluksde_volume_header_t *volume_header = NULL;
+	int result                               = 0;
+	int test_index                           = 0;
+
+	/* Initialize test
+	 */
+	result = libluksde_volume_header_initialize(
+	          &volume_header,
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LUKSDE_TEST_ASSERT_IS_NOT_NULL(
+	 "volume_header",
+	 volume_header );
+
+	LUKSDE_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test regular cases
+	 */
+	for( test_index = 0;
+	     test_index < 11;
+	     test_index++ )
+	{
+		volume_header->hashing_method = LIBLUKSDE_HASHING_METHOD_UNKNOWN;
+
+		result = libluksde_volume_parse_hashing_method(
+		          volume_header,
+		          (const uint8_t *) test_methods[ test_index ],
+		          &error );
+
+		LUKSDE_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		LUKSDE_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		LUKSDE_TEST_ASSERT_EQUAL_INT(
+		 "volume_header->hashing_method",
+		 volume_header->hashing_method,
+		 expected_methods[ test_index ] );
+	}
+	/* Test error cases
+	 */
+	result = libluksde_volume_parse_hashing_method(
+	          NULL,
+	          (const uint8_t *) "sha1",
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LUKSDE_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libluksde_volume_parse_hashing_method(
+	          volume_header,
+	          NULL,
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LUKSDE_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Clean up
+	 */
+	result = libluksde_volume_header_free(
+	          &volume_header,
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LUKSDE_TEST_ASSERT_IS_NULL(
+	 "volume_header",
+	 volume_header );
+
+	LUKSDE_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( volume_header != NULL )
+	{
+		libluksde_volume_header_free(
+		 &volume_header,
+		 NULL );
+	}
+	return( 0 );
+}
+
 #endif /* defined( __GNUC__ ) && !defined( LIBLUKSDE_DLL_IMPORT ) */
 
 /* The main program
@@ -1263,6 +1900,18 @@ int main(
 	LUKSDE_TEST_RUN(
 	 "libluksde_volume_header_free",
 	 luksde_test_volume_header_free );
+
+	LUKSDE_TEST_RUN(
+	 "libluksde_volume_parse_encryption_method",
+	 luksde_test_volume_parse_encryption_method );
+
+	LUKSDE_TEST_RUN(
+	 "libluksde_volume_parse_encryption_mode",
+	 luksde_test_volume_parse_encryption_mode );
+
+	LUKSDE_TEST_RUN(
+	 "libluksde_volume_parse_hashing_method",
+	 luksde_test_volume_parse_hashing_method );
 
 	LUKSDE_TEST_RUN(
 	 "libluksde_volume_header_read_data",
@@ -1319,7 +1968,10 @@ int main(
 	 luksde_test_volume_header_get_format_version,
 	 volume_header );
 
-/* TODO add tests for libluksde_volume_header_get_volume_identifier */
+	LUKSDE_TEST_RUN_WITH_ARGS(
+	 "libluksde_volume_header_get_volume_identifier",
+	 luksde_test_volume_header_get_volume_identifier,
+	 volume_header );
 
 	/* Clean up
 	 */
@@ -1346,9 +1998,9 @@ int main(
 
 	return( EXIT_SUCCESS );
 
-on_error:
 #if defined( __GNUC__ ) && !defined( LIBLUKSDE_DLL_IMPORT )
 
+on_error:
 	if( error != NULL )
 	{
 		libcerror_error_free(
@@ -1360,8 +2012,8 @@ on_error:
 		 &volume_header,
 		 NULL );
 	}
-#endif /* defined( __GNUC__ ) && !defined( LIBLUKSDE_DLL_IMPORT ) */
-
 	return( EXIT_FAILURE );
+
+#endif /* defined( __GNUC__ ) && !defined( LIBLUKSDE_DLL_IMPORT ) */
 }
 

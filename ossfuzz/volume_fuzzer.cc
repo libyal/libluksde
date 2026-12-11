@@ -84,7 +84,7 @@ int LLVMFuzzerTestOneInput(
 		goto on_error_libbfio;
 	}
 	/* Using libluksde_volume_set_key to prevent timeouts due to large number
-	 * of iterations for PBKDF2 
+	 * of iterations for PBKDF2
 	 *
 	 * Password: luksde-TEST
 	 */

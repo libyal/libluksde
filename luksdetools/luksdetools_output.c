@@ -25,11 +25,11 @@
 #include <types.h>
 
 #include "luksdetools_i18n.h"
-#include "luksdetools_libluksde.h"
 #include "luksdetools_libbfio.h"
 #include "luksdetools_libcerror.h"
-#include "luksdetools_libcnotify.h"
 #include "luksdetools_libclocale.h"
+#include "luksdetools_libcnotify.h"
+#include "luksdetools_libluksde.h"
 #include "luksdetools_libuna.h"
 #include "luksdetools_output.h"
 

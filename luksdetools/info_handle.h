@@ -26,9 +26,9 @@
 #include <file_stream.h>
 #include <types.h>
 
-#include "luksdetools_libluksde.h"
 #include "luksdetools_libbfio.h"
 #include "luksdetools_libcerror.h"
+#include "luksdetools_libluksde.h"
 
 #if defined( __cplusplus )
 extern "C" {

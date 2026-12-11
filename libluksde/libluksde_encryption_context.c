@@ -271,8 +271,8 @@ int libluksde_encryption_context_initialize(
 			case LIBLUKSDE_ENCRYPTION_MODE_AES_CBC:
 			case LIBLUKSDE_ENCRYPTION_MODE_AES_ECB:
 				result = libcaes_context_initialize(
-					  &( ( *context )->essiv_encryption_context ),
-					  error );
+				          &( ( *context )->essiv_encryption_context ),
+				          error );
 				break;
 
 			default:
@@ -679,6 +679,7 @@ int libluksde_encryption_context_set_key(
 			break;
 
 		default:
+			result = 0;
 			break;
 	}
 	if( result != 1 )
@@ -743,6 +744,7 @@ int libluksde_encryption_context_set_key(
 			break;
 
 		default:
+			result = 0;
 			break;
 	}
 	if( result != 1 )
@@ -775,7 +777,7 @@ int libluksde_encryption_context_set_key(
 		switch( context->essiv_hashing_method )
 		{
 			case LIBLUKSDE_HASHING_METHOD_SHA1:
-	                	result = libhmac_sha1_calculate(
+				result = libhmac_sha1_calculate(
 				          key,
 				          key_size,
 				          essiv_key,
@@ -784,7 +786,7 @@ int libluksde_encryption_context_set_key(
 				break;
 
 			case LIBLUKSDE_HASHING_METHOD_SHA256:
-	                	result = libhmac_sha256_calculate(
+				result = libhmac_sha256_calculate(
 				          key,
 				          key_size,
 				          essiv_key,
@@ -793,6 +795,7 @@ int libluksde_encryption_context_set_key(
 				break;
 
 			default:
+				result = 0;
 				break;
 		}
 		if( result != 1 )
@@ -811,14 +814,15 @@ int libluksde_encryption_context_set_key(
 			case LIBLUKSDE_ENCRYPTION_MODE_AES_CBC:
 			case LIBLUKSDE_ENCRYPTION_MODE_AES_ECB:
 				result = libcaes_context_set_key(
-					  context->essiv_encryption_context,
-					  LIBCAES_CRYPT_MODE_ENCRYPT,
-					  essiv_key,
-					  key_bit_size,
-					  error );
+				          context->essiv_encryption_context,
+				          LIBCAES_CRYPT_MODE_ENCRYPT,
+				          essiv_key,
+				          key_bit_size,
+				          error );
 				break;
 
 			default:
+				result = 0;
 				break;
 		}
 		if( result != 1 )
@@ -1041,15 +1045,15 @@ int libluksde_encryption_context_crypt(
 		{
 			case LIBLUKSDE_ENCRYPTION_MODE_AES_CBC:
 				result = libcaes_crypt_cbc(
-					  context->aes_encryption_context,
-					  LIBCAES_CRYPT_MODE_ENCRYPT,
-					  initialization_vector,
-					  16,
-					  input_data,
-					  input_data_size,
-					  output_data,
-					  output_data_size,
-					  error );
+				          context->aes_encryption_context,
+				          LIBCAES_CRYPT_MODE_ENCRYPT,
+				          initialization_vector,
+				          16,
+				          input_data,
+				          input_data_size,
+				          output_data,
+				          output_data_size,
+				          error );
 				break;
 
 			case LIBLUKSDE_ENCRYPTION_MODE_AES_ECB:
@@ -1058,13 +1062,13 @@ int libluksde_encryption_context_crypt(
 					/* The libcaes_crypt_ecb function encrypts 16 bytes at a time
 					 */
 					result = libcaes_crypt_ecb(
-						  context->aes_encryption_context,
-						  LIBCAES_CRYPT_MODE_ENCRYPT,
-						  &( input_data[ data_offset ] ),
-						  input_data_size - data_offset,
-						  &( output_data[ data_offset ] ),
-						  output_data_size - data_offset,
-						  error );
+					          context->aes_encryption_context,
+					          LIBCAES_CRYPT_MODE_ENCRYPT,
+					          &( input_data[ data_offset ] ),
+					          input_data_size - data_offset,
+					          &( output_data[ data_offset ] ),
+					          output_data_size - data_offset,
+					          error );
 
 					if( result != 1 )
 					{
@@ -1076,28 +1080,28 @@ int libluksde_encryption_context_crypt(
 
 			case LIBLUKSDE_ENCRYPTION_MODE_AES_XTS:
 				result = libcaes_crypt_xts(
-					  context->aes_xts_encryption_context,
-					  LIBCAES_CRYPT_MODE_ENCRYPT,
-					  initialization_vector,
-					  16,
-					  input_data,
-					  input_data_size,
-					  output_data,
-					  output_data_size,
-					  error );
+				          context->aes_xts_encryption_context,
+				          LIBCAES_CRYPT_MODE_ENCRYPT,
+				          initialization_vector,
+				          16,
+				          input_data,
+				          input_data_size,
+				          output_data,
+				          output_data_size,
+				          error );
 				break;
 
 			case LIBLUKSDE_ENCRYPTION_MODE_BLOWFISH_CBC:
 				result = libfcrypto_blowfish_crypt_cbc(
-					  context->blowfish_encryption_context,
-					  LIBFCRYPTO_BLOWFISH_CRYPT_MODE_ENCRYPT,
-					  initialization_vector,
-					  8,
-					  &( input_data[ data_offset ] ),
-					  input_data_size - data_offset,
-					  &( output_data[ data_offset ] ),
-					  output_data_size - data_offset,
-					  error );
+				          context->blowfish_encryption_context,
+				          LIBFCRYPTO_BLOWFISH_CRYPT_MODE_ENCRYPT,
+				          initialization_vector,
+				          8,
+				          &( input_data[ data_offset ] ),
+				          input_data_size - data_offset,
+				          &( output_data[ data_offset ] ),
+				          output_data_size - data_offset,
+				          error );
 
 				if( result != 1 )
 				{
@@ -1107,13 +1111,13 @@ int libluksde_encryption_context_crypt(
 
 			case LIBLUKSDE_ENCRYPTION_MODE_BLOWFISH_ECB:
 				result = libfcrypto_blowfish_crypt_ecb(
-					  context->blowfish_encryption_context,
-					  LIBFCRYPTO_BLOWFISH_CRYPT_MODE_ENCRYPT,
-					  &( input_data[ data_offset ] ),
-					  input_data_size - data_offset,
-					  &( output_data[ data_offset ] ),
-					  output_data_size - data_offset,
-					  error );
+				          context->blowfish_encryption_context,
+				          LIBFCRYPTO_BLOWFISH_CRYPT_MODE_ENCRYPT,
+				          &( input_data[ data_offset ] ),
+				          input_data_size - data_offset,
+				          &( output_data[ data_offset ] ),
+				          output_data_size - data_offset,
+				          error );
 
 				if( result != 1 )
 				{
@@ -1124,12 +1128,12 @@ int libluksde_encryption_context_crypt(
 			case LIBLUKSDE_ENCRYPTION_MODE_RC4_CBC:
 			case LIBLUKSDE_ENCRYPTION_MODE_RC4_ECB:
 				result = libfcrypto_rc4_crypt(
-					  context->rc4_encryption_context,
-					  &( input_data[ data_offset ] ),
-					  input_data_size - data_offset,
-					  &( output_data[ data_offset ] ),
-					  output_data_size - data_offset,
-					  error );
+				          context->rc4_encryption_context,
+				          &( input_data[ data_offset ] ),
+				          input_data_size - data_offset,
+				          &( output_data[ data_offset ] ),
+				          output_data_size - data_offset,
+				          error );
 
 				if( result != 1 )
 				{
@@ -1139,15 +1143,15 @@ int libluksde_encryption_context_crypt(
 
 			case LIBLUKSDE_ENCRYPTION_MODE_SERPENT_CBC:
 				result = libfcrypto_serpent_crypt_cbc(
-					  context->serpent_encryption_context,
-					  LIBFCRYPTO_SERPENT_CRYPT_MODE_ENCRYPT,
-					  initialization_vector,
-					  16,
-					  &( input_data[ data_offset ] ),
-					  input_data_size - data_offset,
-					  &( output_data[ data_offset ] ),
-					  output_data_size - data_offset,
-					  error );
+				          context->serpent_encryption_context,
+				          LIBFCRYPTO_SERPENT_CRYPT_MODE_ENCRYPT,
+				          initialization_vector,
+				          16,
+				          &( input_data[ data_offset ] ),
+				          input_data_size - data_offset,
+				          &( output_data[ data_offset ] ),
+				          output_data_size - data_offset,
+				          error );
 
 				if( result != 1 )
 				{
@@ -1157,13 +1161,13 @@ int libluksde_encryption_context_crypt(
 
 			case LIBLUKSDE_ENCRYPTION_MODE_SERPENT_ECB:
 				result = libfcrypto_serpent_crypt_ecb(
-					  context->serpent_encryption_context,
-					  LIBFCRYPTO_SERPENT_CRYPT_MODE_ENCRYPT,
-					  &( input_data[ data_offset ] ),
-					  input_data_size - data_offset,
-					  &( output_data[ data_offset ] ),
-					  output_data_size - data_offset,
-					  error );
+				          context->serpent_encryption_context,
+				          LIBFCRYPTO_SERPENT_CRYPT_MODE_ENCRYPT,
+				          &( input_data[ data_offset ] ),
+				          input_data_size - data_offset,
+				          &( output_data[ data_offset ] ),
+				          output_data_size - data_offset,
+				          error );
 
 				if( result != 1 )
 				{
@@ -1193,15 +1197,15 @@ int libluksde_encryption_context_crypt(
 		{
 			case LIBLUKSDE_ENCRYPTION_MODE_AES_CBC:
 				result = libcaes_crypt_cbc(
-					  context->aes_decryption_context,
-					  LIBCAES_CRYPT_MODE_DECRYPT,
-					  initialization_vector,
-					  16,
-					  input_data,
-					  input_data_size,
-					  output_data,
-					  output_data_size,
-					  error );
+				          context->aes_decryption_context,
+				          LIBCAES_CRYPT_MODE_DECRYPT,
+				          initialization_vector,
+				          16,
+				          input_data,
+				          input_data_size,
+				          output_data,
+				          output_data_size,
+				          error );
 				break;
 
 			case LIBLUKSDE_ENCRYPTION_MODE_AES_ECB:
@@ -1210,13 +1214,13 @@ int libluksde_encryption_context_crypt(
 					/* The libcaes_crypt_ecb function decrypts 16 bytes at a time
 					 */
 					result = libcaes_crypt_ecb(
-						  context->aes_decryption_context,
-						  LIBCAES_CRYPT_MODE_DECRYPT,
-						  &( input_data[ data_offset ] ),
-						  input_data_size - data_offset,
-						  &( output_data[ data_offset ] ),
-						  output_data_size - data_offset,
-						  error );
+					          context->aes_decryption_context,
+					          LIBCAES_CRYPT_MODE_DECRYPT,
+					          &( input_data[ data_offset ] ),
+					          input_data_size - data_offset,
+					          &( output_data[ data_offset ] ),
+					          output_data_size - data_offset,
+					          error );
 
 					if( result != 1 )
 					{
@@ -1228,28 +1232,28 @@ int libluksde_encryption_context_crypt(
 
 			case LIBLUKSDE_ENCRYPTION_MODE_AES_XTS:
 				result = libcaes_crypt_xts(
-					  context->aes_xts_decryption_context,
-					  LIBCAES_CRYPT_MODE_DECRYPT,
-					  initialization_vector,
-					  16,
-					  input_data,
-					  input_data_size,
-					  output_data,
-					  output_data_size,
-					  error );
+				          context->aes_xts_decryption_context,
+				          LIBCAES_CRYPT_MODE_DECRYPT,
+				          initialization_vector,
+				          16,
+				          input_data,
+				          input_data_size,
+				          output_data,
+				          output_data_size,
+				          error );
 				break;
 
 			case LIBLUKSDE_ENCRYPTION_MODE_BLOWFISH_CBC:
 				result = libfcrypto_blowfish_crypt_cbc(
-					  context->blowfish_decryption_context,
-					  LIBFCRYPTO_BLOWFISH_CRYPT_MODE_DECRYPT,
-					  initialization_vector,
-					  8,
-					  input_data,
-					  input_data_size,
-					  output_data,
-					  output_data_size,
-					  error );
+				          context->blowfish_decryption_context,
+				          LIBFCRYPTO_BLOWFISH_CRYPT_MODE_DECRYPT,
+				          initialization_vector,
+				          8,
+				          input_data,
+				          input_data_size,
+				          output_data,
+				          output_data_size,
+				          error );
 
 				if( result != 1 )
 				{
@@ -1259,13 +1263,13 @@ int libluksde_encryption_context_crypt(
 
 			case LIBLUKSDE_ENCRYPTION_MODE_BLOWFISH_ECB:
 				result = libfcrypto_blowfish_crypt_ecb(
-					  context->blowfish_decryption_context,
-					  LIBFCRYPTO_BLOWFISH_CRYPT_MODE_DECRYPT,
-					  &( input_data[ data_offset ] ),
-					  input_data_size - data_offset,
-					  &( output_data[ data_offset ] ),
-					  output_data_size - data_offset,
-					  error );
+				          context->blowfish_decryption_context,
+				          LIBFCRYPTO_BLOWFISH_CRYPT_MODE_DECRYPT,
+				          &( input_data[ data_offset ] ),
+				          input_data_size - data_offset,
+				          &( output_data[ data_offset ] ),
+				          output_data_size - data_offset,
+				          error );
 
 				if( result != 1 )
 				{
@@ -1276,12 +1280,12 @@ int libluksde_encryption_context_crypt(
 			case LIBLUKSDE_ENCRYPTION_MODE_RC4_CBC:
 			case LIBLUKSDE_ENCRYPTION_MODE_RC4_ECB:
 				result = libfcrypto_rc4_crypt(
-					  context->rc4_decryption_context,
-					  input_data,
-					  input_data_size,
-					  output_data,
-					  output_data_size,
-					  error );
+				          context->rc4_decryption_context,
+				          input_data,
+				          input_data_size,
+				          output_data,
+				          output_data_size,
+				          error );
 
 				if( result != 1 )
 				{
@@ -1291,15 +1295,15 @@ int libluksde_encryption_context_crypt(
 
 			case LIBLUKSDE_ENCRYPTION_MODE_SERPENT_CBC:
 				result = libfcrypto_serpent_crypt_cbc(
-					  context->serpent_decryption_context,
-					  LIBFCRYPTO_SERPENT_CRYPT_MODE_DECRYPT,
-					  initialization_vector,
-					  16,
-					  input_data,
-					  input_data_size,
-					  output_data,
-					  output_data_size,
-					  error );
+				          context->serpent_decryption_context,
+				          LIBFCRYPTO_SERPENT_CRYPT_MODE_DECRYPT,
+				          initialization_vector,
+				          16,
+				          input_data,
+				          input_data_size,
+				          output_data,
+				          output_data_size,
+				          error );
 
 				if( result != 1 )
 				{
@@ -1309,13 +1313,13 @@ int libluksde_encryption_context_crypt(
 
 			case LIBLUKSDE_ENCRYPTION_MODE_SERPENT_ECB:
 				result = libfcrypto_serpent_crypt_ecb(
-					  context->serpent_decryption_context,
-					  LIBFCRYPTO_SERPENT_CRYPT_MODE_DECRYPT,
-					  &( input_data[ data_offset ] ),
-					  input_data_size - data_offset,
-					  &( output_data[ data_offset ] ),
-					  output_data_size - data_offset,
-					  error );
+				          context->serpent_decryption_context,
+				          LIBFCRYPTO_SERPENT_CRYPT_MODE_DECRYPT,
+				          &( input_data[ data_offset ] ),
+				          input_data_size - data_offset,
+				          &( output_data[ data_offset ] ),
+				          output_data_size - data_offset,
+				          error );
 
 				if( result != 1 )
 				{
