@@ -1350,6 +1350,44 @@ int luksde_test_encryption_context_crypt_modes(
 		 result,
 		 0 );
 
+		/* Decrypt the same block a second time to verify statelessness
+		 */
+		if( memory_set(
+		     round_trip_data,
+		     0,
+		     128 ) == NULL )
+		{
+			goto on_error;
+		}
+		result = libluksde_encryption_context_crypt(
+		          encryption_context,
+		          LIBLUKSDE_ENCRYPTION_CRYPT_MODE_DECRYPT,
+		          encrypted_data,
+		          128,
+		          round_trip_data,
+		          128,
+		          1,
+		          &error );
+
+		LUKSDE_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		LUKSDE_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		result = memory_compare(
+		          data,
+		          round_trip_data,
+		          128 );
+
+		LUKSDE_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 0 );
+
 		result = libluksde_encryption_context_free(
 		          &encryption_context,
 		          &error );

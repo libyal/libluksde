@@ -519,6 +519,23 @@ int libluksde_encryption_context_free(
 				result = -1;
 			}
 		}
+		if( ( *context )->rc4_key_bit_size != 0 )
+		{
+			if( memory_set(
+			     ( *context )->rc4_key,
+			     0,
+			     256 ) == NULL )
+			{
+				libcerror_error_set(
+				 error,
+				 LIBCERROR_ERROR_DOMAIN_MEMORY,
+				 LIBCERROR_MEMORY_ERROR_SET_FAILED,
+				 "%s: unable to clear RC4 key.",
+				 function );
+
+				result = -1;
+			}
+		}
 		if( ( *context )->serpent_decryption_context != NULL )
 		{
 			if( libfcrypto_serpent_context_free(
@@ -757,6 +774,52 @@ int libluksde_encryption_context_set_key(
 		 function );
 
 		goto on_error;
+	}
+	if( ( context->encryption_mode == LIBLUKSDE_ENCRYPTION_MODE_RC4_CBC )
+	 || ( context->encryption_mode == LIBLUKSDE_ENCRYPTION_MODE_RC4_ECB ) )
+	{
+		if( key_size > 256 )
+		{
+			libcerror_error_set(
+			 error,
+			 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+			 LIBCERROR_ARGUMENT_ERROR_VALUE_EXCEEDS_MAXIMUM,
+			 "%s: invalid key size value exceeds maximum.",
+			 function );
+
+			goto on_error;
+		}
+		context->rc4_key_bit_size = 0;
+
+		if( memory_set(
+		     context->rc4_key,
+		     0,
+		     256 ) == NULL )
+		{
+			libcerror_error_set(
+			 error,
+			 LIBCERROR_ERROR_DOMAIN_MEMORY,
+			 LIBCERROR_MEMORY_ERROR_SET_FAILED,
+			 "%s: unable to clear RC4 key.",
+			 function );
+
+			goto on_error;
+		}
+		if( memory_copy(
+		     context->rc4_key,
+		     key,
+		     key_size ) == NULL )
+		{
+			libcerror_error_set(
+			 error,
+			 LIBCERROR_ERROR_DOMAIN_MEMORY,
+			 LIBCERROR_MEMORY_ERROR_COPY_FAILED,
+			 "%s: unable to copy RC4 key.",
+			 function );
+
+			goto on_error;
+		}
+		context->rc4_key_bit_size = key_bit_size;
 	}
 	if( context->initialization_vector_mode == LIBLUKSDE_INITIALIZATION_VECTOR_MODE_ESSIV )
 	{
@@ -1127,17 +1190,23 @@ int libluksde_encryption_context_crypt(
 
 			case LIBLUKSDE_ENCRYPTION_MODE_RC4_CBC:
 			case LIBLUKSDE_ENCRYPTION_MODE_RC4_ECB:
-				result = libfcrypto_rc4_crypt(
+				/* Reset the RC4 key schedule so each call is independent
+				 */
+				result = libfcrypto_rc4_context_set_key(
 				          context->rc4_encryption_context,
-				          &( input_data[ data_offset ] ),
-				          input_data_size - data_offset,
-				          &( output_data[ data_offset ] ),
-				          output_data_size - data_offset,
+				          context->rc4_key,
+				          context->rc4_key_bit_size,
 				          error );
 
-				if( result != 1 )
+				if( result == 1 )
 				{
-					break;
+					result = libfcrypto_rc4_crypt(
+					          context->rc4_encryption_context,
+					          &( input_data[ data_offset ] ),
+					          input_data_size - data_offset,
+					          &( output_data[ data_offset ] ),
+					          output_data_size - data_offset,
+					          error );
 				}
 				break;
 
@@ -1279,17 +1348,23 @@ int libluksde_encryption_context_crypt(
 
 			case LIBLUKSDE_ENCRYPTION_MODE_RC4_CBC:
 			case LIBLUKSDE_ENCRYPTION_MODE_RC4_ECB:
-				result = libfcrypto_rc4_crypt(
+				/* Reset the RC4 key schedule so each call is independent
+				 */
+				result = libfcrypto_rc4_context_set_key(
 				          context->rc4_decryption_context,
-				          input_data,
-				          input_data_size,
-				          output_data,
-				          output_data_size,
+				          context->rc4_key,
+				          context->rc4_key_bit_size,
 				          error );
 
-				if( result != 1 )
+				if( result == 1 )
 				{
-					break;
+					result = libfcrypto_rc4_crypt(
+					          context->rc4_decryption_context,
+					          input_data,
+					          input_data_size,
+					          output_data,
+					          output_data_size,
+					          error );
 				}
 				break;
 

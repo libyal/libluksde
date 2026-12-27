@@ -1639,20 +1639,18 @@ int libluksde_internal_volume_open_read_keys(
 
 					goto on_error;
 				}
-				key_material_block_key = 0;
-
-				while( key_material_data_offset < key_material_size )
+				if( internal_volume->volume_header->encryption_method == LIBLUKSDE_ENCRYPTION_METHOD_ARC4 )
 				{
-					/* The data needs to be decrypted sector-by-sector
+					/* ARC4 key material is encrypted as a single stream
 					 */
 					if( libluksde_encryption_context_crypt(
 					     user_key_encryption_context,
 					     LIBLUKSDE_ENCRYPTION_CRYPT_MODE_DECRYPT,
-					     &( key_material_data[ key_material_data_offset ] ),
-					     internal_volume->io_handle->bytes_per_sector,
-					     &( split_master_key_data[ key_material_data_offset ] ),
-					     internal_volume->io_handle->bytes_per_sector,
-					     key_material_block_key,
+					     key_material_data,
+					     key_material_size,
+					     split_master_key_data,
+					     key_material_size,
+					     0,
 					     error ) != 1 )
 					{
 						libcerror_error_set(
@@ -1664,8 +1662,38 @@ int libluksde_internal_volume_open_read_keys(
 
 						goto on_error;
 					}
-					key_material_data_offset += internal_volume->io_handle->bytes_per_sector;
-					key_material_block_key   += 1;
+				}
+				else
+				{
+					key_material_data_offset = 0;
+					key_material_block_key   = 0;
+
+					while( key_material_data_offset < key_material_size )
+					{
+						/* The data needs to be decrypted sector-by-sector
+						 */
+						if( libluksde_encryption_context_crypt(
+						     user_key_encryption_context,
+						     LIBLUKSDE_ENCRYPTION_CRYPT_MODE_DECRYPT,
+						     &( key_material_data[ key_material_data_offset ] ),
+						     internal_volume->io_handle->bytes_per_sector,
+						     &( split_master_key_data[ key_material_data_offset ] ),
+						     internal_volume->io_handle->bytes_per_sector,
+						     key_material_block_key,
+						     error ) != 1 )
+						{
+							libcerror_error_set(
+							 error,
+							 LIBCERROR_ERROR_DOMAIN_ENCRYPTION,
+							 LIBCERROR_ENCRYPTION_ERROR_GENERIC,
+							 "%s: unable to decrypt key material data.",
+							 function );
+
+							goto on_error;
+						}
+						key_material_data_offset += internal_volume->io_handle->bytes_per_sector;
+						key_material_block_key   += 1;
+					}
 				}
 #if defined( HAVE_DEBUG_OUTPUT ) && defined( DISABLED )
 				if( libcnotify_verbose != 0 )
@@ -2238,9 +2266,9 @@ ssize_t libluksde_internal_volume_read_buffer_from_file_io_handle(
 
 			return( -1 );
 		}
-                buffer_offset         += read_size;
-                remaining_buffer_size -= read_size;
-		sector_file_offset    += read_size;
+		buffer_offset         += read_size;
+		remaining_buffer_size -= read_size;
+		sector_file_offset    += internal_volume->io_handle->bytes_per_sector;
 		sector_data_offset     = 0;
 
 		if( internal_volume->io_handle->abort != 0 )

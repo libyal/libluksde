@@ -87,6 +87,14 @@ struct libluksde_encryption_context
 	 */
 	libfcrypto_rc4_context_t *rc4_encryption_context;
 
+	/* The RC4 key
+	 */
+	uint8_t rc4_key[ 256 ];
+
+	/* The RC4 key bit size
+	 */
+	size_t rc4_key_bit_size;
+
 	/* The Serpent decryption context
 	 */
 	libfcrypto_serpent_context_t *serpent_decryption_context;

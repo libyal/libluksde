@@ -3627,6 +3627,7 @@ int luksde_test_volume_read_buffer_at_offset(
      libluksde_volume_t *volume )
 {
 	uint8_t buffer[ LUKSDE_TEST_VOLUME_READ_BUFFER_SIZE ];
+	uint8_t unaligned_buffer[ 2040 ];
 
 	libcerror_error_t *error = NULL;
 	time_t timestamp         = 0;
@@ -3680,6 +3681,37 @@ int luksde_test_volume_read_buffer_at_offset(
 	LUKSDE_TEST_ASSERT_IS_NULL(
 	 "error",
 	 error );
+
+	if( size >= LUKSDE_TEST_VOLUME_READ_BUFFER_SIZE )
+	{
+		/* Read across sector boundaries starting at an unaligned offset
+		 */
+		read_count = libluksde_volume_read_buffer_at_offset(
+		              volume,
+		              unaligned_buffer,
+		              2040,
+		              8,
+		              &error );
+
+		LUKSDE_TEST_ASSERT_EQUAL_SSIZE(
+		 "read_count",
+		 read_count,
+		 (ssize_t) 2040 );
+
+		LUKSDE_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
+
+		result = memory_compare(
+		          unaligned_buffer,
+		          &( buffer[ 8 ] ),
+		          2040 );
+
+		LUKSDE_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 0 );
+	}
 
 	if( size > 8 )
 	{
