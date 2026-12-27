@@ -331,7 +331,7 @@ Contains an ASCII string with an end-of-string character which consists of an UU
 | 208 | 48 | | [yellow-background]*Unknown (subsystem)* +
 Contains an ASCII string with an end-of-string character
 | 256 | 8 | | Header offset +
-Offset of the volume header realtive to the start of the volume
+Offset of the volume header relative to the start of the volume
 | 264 | 184 | | [yellow-background]*Unknown (padding)* +
 According to `[BROZ18]` this must be filled with 0-byte values
 | 448 | 64 | | Metadata area checksum
@@ -385,7 +385,7 @@ Digests:
 === JSON area
 
 The JSON area is stored directly after the volume header and must be 4096-byte
-aligned. The JSON area is variable of size and constists of:
+aligned. The JSON area is variable of size and consists of:
 
 [cols="1,1,1,5",options="header"]
 |===

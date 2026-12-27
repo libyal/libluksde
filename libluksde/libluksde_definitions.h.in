@@ -89,7 +89,7 @@ enum LIBLUKSDE_ENCRYPTION_CHAINING_MODES
 	LIBLUKSDE_ENCRYPTION_CHAINING_MODE_XTS
 };
 
-/* The intialization vector (calculation) modes
+/* The initialization vector (calculation) modes
  */
 enum LIBLUKSDE_INITIALIZATION_VECTOR_MODES
 {

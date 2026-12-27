@@ -1,6 +1,6 @@
 TODO
 * add more password hashing support
-  - fix caluclation of validation hash for SHA-224 and SHA-256 password hash
+  - fix calculation of validation hash for SHA-224 and SHA-256 password hash
 * documentation
   - add SHA224 hashing method
 * add thread-safety in volume

@@ -54,7 +54,7 @@ struct libluksde_io_handle
 	 */
 	size64_t encrypted_volume_size;
 
-	/* Value to indicate if abort was signalled
+	/* Value to indicate if abort was signaled
 	 */
 	int abort;
 };

@@ -3,7 +3,7 @@ libluksde is a library to access the Linux Unified Key Setup (LUKS) Disk Encrypt
 Project information:
 
 * Status: experimental
-* Licence: LGPL-3.0-or-later
+* License: LGPL-3.0-or-later
 
 Read-only supported LUKS formats:
 
