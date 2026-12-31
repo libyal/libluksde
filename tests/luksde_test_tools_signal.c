@@ -27,6 +27,7 @@
 #include <stdlib.h>
 #endif
 
+#include "luksde_test_function_hooks.h"
 #include "luksde_test_libcerror.h"
 #include "luksde_test_macros.h"
 #include "luksde_test_unused.h"
@@ -124,6 +125,35 @@ int luksde_test_tools_signal_attach(
 	libcerror_error_free(
 	 &error );
 
+#if !defined( WINAPI ) && defined( LUKSDE_TEST_FUNCTION_HOOKS )
+	/* Test error cases with the signal function failing
+	 */
+	luksde_test_signal_attempts_before_fail = 0;
+
+	result = luksdetools_signal_attach(
+	          luksde_test_tools_signal_handler_function,
+	          &error );
+
+	if( luksde_test_signal_attempts_before_fail != -1 )
+	{
+		luksde_test_signal_attempts_before_fail = -1;
+	}
+	else
+	{
+		LUKSDE_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		LUKSDE_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+#endif /* !defined( WINAPI ) && defined( LUKSDE_TEST_FUNCTION_HOOKS ) */
+
 	return( 1 );
 
 on_error:
@@ -158,6 +188,47 @@ int luksde_test_tools_signal_detach(
 	 "error",
 	 error );
 
+#if !defined( WINAPI ) && defined( LUKSDE_TEST_FUNCTION_HOOKS )
+	/* Test error cases with the signal function failing
+	 */
+	luksde_test_signal_attempts_before_fail = 0;
+
+	result = luksdetools_signal_detach(
+	          &error );
+
+	if( luksde_test_signal_attempts_before_fail != -1 )
+	{
+		luksde_test_signal_attempts_before_fail = -1;
+	}
+	else
+	{
+		LUKSDE_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		LUKSDE_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	/* Restore the default signal handler
+	 */
+	result = luksdetools_signal_detach(
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LUKSDE_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+#endif /* !defined( WINAPI ) && defined( LUKSDE_TEST_FUNCTION_HOOKS ) */
+
 	return( 1 );
 
 on_error:
@@ -188,7 +259,7 @@ int main(
 
 	LUKSDE_TEST_RUN(
 	 "luksdetools_signal_handler",
-	 luksde_test_tools_signal_handler )
+	 luksde_test_tools_signal_handler );
 
 #if defined( _MSC_VER )
 
@@ -201,15 +272,14 @@ int main(
 
 	LUKSDE_TEST_RUN(
 	 "luksdetools_signal_attach",
-	 luksde_test_tools_signal_attach )
+	 luksde_test_tools_signal_attach );
 
 	LUKSDE_TEST_RUN(
 	 "luksdetools_signal_detach",
-	 luksde_test_tools_signal_detach )
+	 luksde_test_tools_signal_detach );
 
 	return( EXIT_SUCCESS );
 
 on_error:
 	return( EXIT_FAILURE );
 }
-

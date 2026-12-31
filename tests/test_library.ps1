@@ -1,6 +1,6 @@
 # Tests library functions and types.
 
-$LibraryTests = "diffuser encryption_context error io_handle key_slot notify password sector_data sector_data_vector volume_header"
+$LibraryTests = "debug diffuser encryption_context error io_handle key_slot notify password sector_data sector_data_vector volume_header"
 $LibraryTestsWithInput = "support volume"
 $OptionSets = "password" -split " "
 

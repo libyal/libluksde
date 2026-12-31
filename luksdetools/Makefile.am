@@ -27,13 +27,13 @@ luksdeinfo_SOURCES = \
 	luksdetools_getopt.c luksdetools_getopt.h \
 	luksdetools_i18n.h \
 	luksdetools_input.c luksdetools_input.h \
-	luksdetools_libluksde.h \
 	luksdetools_libcerror.h \
 	luksdetools_libclocale.h \
 	luksdetools_libcnotify.h \
 	luksdetools_libcpath.h \
 	luksdetools_libcsplit.h \
 	luksdetools_libfguid.h \
+	luksdetools_libluksde.h \
 	luksdetools_libuna.h \
 	luksdetools_output.c luksdetools_output.h \
 	luksdetools_signal.c luksdetools_signal.h \

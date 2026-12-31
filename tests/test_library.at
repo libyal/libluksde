@@ -33,7 +33,7 @@ SETUP_HELPER_FUNCTIONS
 
 RUN_TEST_BINARIES(
   [SKIP_LIBRARY_TESTS],
-  [diffuser encryption_context error io_handle key_slot notify password sector_data sector_data_vector volume_header])
+  [debug diffuser encryption_context error io_handle key_slot notify password sector_data sector_data_vector volume_header])
 
 RUN_TEST_BINARIES_WITH_INPUT(
   [SKIP_LIBRARY_TESTS],

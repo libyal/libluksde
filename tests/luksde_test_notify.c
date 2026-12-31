@@ -27,6 +27,7 @@
 #include <stdlib.h>
 #endif
 
+#include "luksde_test_function_hooks.h"
 #include "luksde_test_libcerror.h"
 #include "luksde_test_libluksde.h"
 #include "luksde_test_macros.h"
@@ -70,10 +71,60 @@ int luksde_test_notify_set_stream(
 	 "error",
 	 error );
 
+#if defined( LUKSDE_TEST_FUNCTION_HOOKS )
 	/* Test error cases
 	 */
-	/* TODO test libcnotify_stream_set failure
+	result = libluksde_notify_stream_open(
+	          "notify_stream.log",
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LUKSDE_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	luksde_test_fclose_attempts_before_fail = 0;
+
+	result = libluksde_notify_set_stream(
+	          NULL,
+	          &error );
+
+	if( luksde_test_fclose_attempts_before_fail != -1 )
+	{
+		luksde_test_fclose_attempts_before_fail = -1;
+	}
+	else
+	{
+		LUKSDE_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		LUKSDE_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	/* Close the stream left open by the failed close attempt
 	 */
+	result = libluksde_notify_stream_close(
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	LUKSDE_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+#endif /* defined( LUKSDE_TEST_FUNCTION_HOOKS ) */
 
 	return( 1 );
 
@@ -176,10 +227,59 @@ int luksde_test_notify_stream_close(
 	 "error",
 	 error );
 
+#if defined( LUKSDE_TEST_FUNCTION_HOOKS )
 	/* Test error cases
 	 */
-	/* TODO test libcnotify_stream_close failure
+	result = libluksde_notify_stream_open(
+	          "notify_stream.log",
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LUKSDE_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	luksde_test_fclose_attempts_before_fail = 0;
+
+	result = libluksde_notify_stream_close(
+	          &error );
+
+	if( luksde_test_fclose_attempts_before_fail != -1 )
+	{
+		luksde_test_fclose_attempts_before_fail = -1;
+	}
+	else
+	{
+		LUKSDE_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		LUKSDE_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	/* Close the stream left open by the failed close attempt
 	 */
+	result = libluksde_notify_stream_close(
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	LUKSDE_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+#endif /* defined( LUKSDE_TEST_FUNCTION_HOOKS ) */
 
 	return( 1 );
 
@@ -209,23 +309,22 @@ int main(
 
 	LUKSDE_TEST_RUN(
 	 "libluksde_notify_set_verbose",
-	 luksde_test_notify_set_verbose )
+	 luksde_test_notify_set_verbose );
 
 	LUKSDE_TEST_RUN(
 	 "libluksde_notify_set_stream",
-	 luksde_test_notify_set_stream )
+	 luksde_test_notify_set_stream );
 
 	LUKSDE_TEST_RUN(
 	 "libluksde_notify_stream_open",
-	 luksde_test_notify_stream_open )
+	 luksde_test_notify_stream_open );
 
 	LUKSDE_TEST_RUN(
 	 "libluksde_notify_stream_close",
-	 luksde_test_notify_stream_close )
+	 luksde_test_notify_stream_close );
 
 	return( EXIT_SUCCESS );
 
 on_error:
 	return( EXIT_FAILURE );
 }
-

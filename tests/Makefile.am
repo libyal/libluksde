@@ -37,6 +37,7 @@ check_SCRIPTS = \
 	pyluksde_test_volume.py
 
 check_PROGRAMS = \
+	luksde_test_debug \
 	luksde_test_diffuser \
 	luksde_test_encryption_context \
 	luksde_test_error \
@@ -47,11 +48,38 @@ check_PROGRAMS = \
 	luksde_test_sector_data \
 	luksde_test_sector_data_vector \
 	luksde_test_support \
+	luksde_test_tools_getopt \
 	luksde_test_tools_info_handle \
+	luksde_test_tools_input \
+	luksde_test_tools_mount_file_entry \
+	luksde_test_tools_mount_file_system \
+	luksde_test_tools_mount_handle \
 	luksde_test_tools_output \
 	luksde_test_tools_signal \
 	luksde_test_volume \
 	luksde_test_volume_header
+
+luksde_test_debug_SOURCES = \
+	luksde_test_debug.c \
+	luksde_test_functions.c luksde_test_functions.h \
+	luksde_test_libbfio.h \
+	luksde_test_libcerror.h \
+	luksde_test_libluksde.h \
+	luksde_test_macros.h \
+	luksde_test_memory.c luksde_test_memory.h \
+	luksde_test_unused.h
+
+luksde_test_debug_LDADD = \
+	@LIBBFIO_LIBADD@ \
+	@LIBCPATH_LIBADD@ \
+	@LIBCFILE_LIBADD@ \
+	@LIBUNA_LIBADD@ \
+	@LIBCSPLIT_LIBADD@ \
+	@LIBCNOTIFY_LIBADD@ \
+	@LIBCLOCALE_LIBADD@ \
+	@LIBCDATA_LIBADD@ \
+	../libluksde/libluksde.la \
+	@LIBCERROR_LIBADD@
 
 luksde_test_diffuser_SOURCES = \
 	luksde_test_diffuser.c \
@@ -66,8 +94,8 @@ luksde_test_diffuser_LDADD = \
 
 luksde_test_encryption_context_SOURCES = \
 	luksde_test_encryption_context.c \
-	luksde_test_libluksde.h \
 	luksde_test_libcerror.h \
+	luksde_test_libluksde.h \
 	luksde_test_macros.h \
 	luksde_test_memory.c luksde_test_memory.h \
 	luksde_test_unused.h
@@ -110,6 +138,7 @@ luksde_test_key_slot_LDADD = \
 	@LIBCERROR_LIBADD@
 
 luksde_test_notify_SOURCES = \
+	luksde_test_function_hooks.c luksde_test_function_hooks.h \
 	luksde_test_libcerror.h \
 	luksde_test_libluksde.h \
 	luksde_test_macros.h \
@@ -202,10 +231,23 @@ luksde_test_support_LDADD = \
 	../libluksde/libluksde.la \
 	@LIBCERROR_LIBADD@
 
+luksde_test_tools_getopt_SOURCES = \
+	../luksdetools/luksdetools_getopt.c ../luksdetools/luksdetools_getopt.h \
+	luksde_test_macros.h \
+	luksde_test_tools_getopt.c \
+	luksde_test_unused.h
+
+luksde_test_tools_getopt_LDADD = \
+	@LIBCNOTIFY_LIBADD@ \
+	../libluksde/libluksde.la \
+	@LIBCERROR_LIBADD@
+
 luksde_test_tools_info_handle_SOURCES = \
 	../luksdetools/info_handle.c ../luksdetools/info_handle.h \
 	../luksdetools/luksdetools_input.c ../luksdetools/luksdetools_input.h \
+	luksde_test_getopt.c luksde_test_getopt.h \
 	luksde_test_libcerror.h \
+	luksde_test_libluksde.h \
 	luksde_test_macros.h \
 	luksde_test_memory.c luksde_test_memory.h \
 	luksde_test_tools_info_handle.c \
@@ -213,6 +255,73 @@ luksde_test_tools_info_handle_SOURCES = \
 
 luksde_test_tools_info_handle_LDADD = \
 	@LIBFGUID_LIBADD@ \
+	@LIBBFIO_LIBADD@ \
+	@LIBCPATH_LIBADD@ \
+	@LIBCFILE_LIBADD@ \
+	@LIBUNA_LIBADD@ \
+	@LIBCSPLIT_LIBADD@ \
+	@LIBCNOTIFY_LIBADD@ \
+	@LIBCLOCALE_LIBADD@ \
+	@LIBCDATA_LIBADD@ \
+	../libluksde/libluksde.la \
+	@LIBCERROR_LIBADD@
+
+luksde_test_tools_input_SOURCES = \
+	../luksdetools/luksdetools_input.c ../luksdetools/luksdetools_input.h \
+	luksde_test_function_hooks.c luksde_test_function_hooks.h \
+	luksde_test_libcerror.h \
+	luksde_test_macros.h \
+	luksde_test_memory.c luksde_test_memory.h \
+	luksde_test_tools_input.c \
+	luksde_test_unused.h
+
+luksde_test_tools_input_LDADD = \
+	../libluksde/libluksde.la \
+	@LIBCERROR_LIBADD@
+
+luksde_test_tools_mount_file_entry_SOURCES = \
+	../luksdetools/mount_file_entry.c ../luksdetools/mount_file_entry.h \
+	../luksdetools/mount_file_system.c ../luksdetools/mount_file_system.h \
+	luksde_test_getopt.c luksde_test_getopt.h \
+	luksde_test_libcerror.h \
+	luksde_test_libluksde.h \
+	luksde_test_macros.h \
+	luksde_test_memory.c luksde_test_memory.h \
+	luksde_test_tools_mount_file_entry.c \
+	luksde_test_unused.h
+
+luksde_test_tools_mount_file_entry_LDADD = \
+	@LIBCDATA_LIBADD@ \
+	../libluksde/libluksde.la \
+	@LIBCERROR_LIBADD@
+
+luksde_test_tools_mount_file_system_SOURCES = \
+	../luksdetools/mount_file_system.c ../luksdetools/mount_file_system.h \
+	luksde_test_libcerror.h \
+	luksde_test_libluksde.h \
+	luksde_test_macros.h \
+	luksde_test_memory.c luksde_test_memory.h \
+	luksde_test_tools_mount_file_system.c \
+	luksde_test_unused.h
+
+luksde_test_tools_mount_file_system_LDADD = \
+	@LIBCDATA_LIBADD@ \
+	../libluksde/libluksde.la \
+	@LIBCERROR_LIBADD@
+
+luksde_test_tools_mount_handle_SOURCES = \
+	../luksdetools/luksdetools_input.c ../luksdetools/luksdetools_input.h \
+	../luksdetools/mount_file_entry.c ../luksdetools/mount_file_entry.h \
+	../luksdetools/mount_file_system.c ../luksdetools/mount_file_system.h \
+	../luksdetools/mount_handle.c ../luksdetools/mount_handle.h \
+	luksde_test_getopt.c luksde_test_getopt.h \
+	luksde_test_libcerror.h \
+	luksde_test_macros.h \
+	luksde_test_memory.c luksde_test_memory.h \
+	luksde_test_tools_mount_handle.c \
+	luksde_test_unused.h
+
+luksde_test_tools_mount_handle_LDADD = \
 	@LIBBFIO_LIBADD@ \
 	@LIBCPATH_LIBADD@ \
 	@LIBCFILE_LIBADD@ \
@@ -238,6 +347,7 @@ luksde_test_tools_output_LDADD = \
 
 luksde_test_tools_signal_SOURCES = \
 	../luksdetools/luksdetools_signal.c ../luksdetools/luksdetools_signal.h \
+	luksde_test_function_hooks.c luksde_test_function_hooks.h \
 	luksde_test_libcerror.h \
 	luksde_test_macros.h \
 	luksde_test_tools_signal.c \
@@ -379,6 +489,7 @@ CLEANFILES = \
 	$(check_AUTOTESTS) \
 	*.exe \
 	*.tmp \
+	luksde_test_tools_*.log \
 	notify_stream.log \
 	test_inputs_*.at
 
@@ -387,4 +498,3 @@ DISTCLEANFILES = \
 	atconfig \
 	Makefile \
 	Makefile.in
-

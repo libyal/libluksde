@@ -1,6 +1,6 @@
 # Tests tools functions and types.
 
-$ToolsTests = "info_handle output signal"
+$ToolsTests = "getopt info_handle input mount_file_entry mount_file_system mount_handle output signal"
 $OptionSets = "password" -split " "
 
 . .\test_functions.ps1

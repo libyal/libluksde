@@ -256,7 +256,7 @@ int luksdetools_prompt_for_password(
 #if defined( WINAPI ) || defined( __MINGW32__ )
 	if( SetConsoleMode(
 	     input_handle,
-	     echo_off_mode ) == 0 )
+	     original_mode ) == 0 )
 	{
 		libcerror_error_set(
 		 error,

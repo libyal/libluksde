@@ -244,7 +244,7 @@ int luksde_test_volume_initialize(
 	int result                      = 0;
 
 #if defined( HAVE_LUKSDE_TEST_MEMORY )
-	int number_of_malloc_fail_tests = 1;
+	int number_of_malloc_fail_tests = 3;
 	int number_of_memset_fail_tests = 1;
 	int test_number                 = 0;
 #endif
@@ -434,8 +434,9 @@ on_error:
 int luksde_test_volume_free(
      void )
 {
-	libcerror_error_t *error = NULL;
-	int result               = 0;
+	libcerror_error_t *error   = NULL;
+	libluksde_volume_t *volume = NULL;
+	int result                 = 0;
 
 	/* Test error cases
 	 */
@@ -455,6 +456,67 @@ int luksde_test_volume_free(
 	libcerror_error_free(
 	 &error );
 
+#if defined( HAVE_LUKSDE_TEST_MEMORY ) && defined( OPTIMIZATION_DISABLED )
+	/* Test libluksde_volume_free with memset failing while clearing user password
+	 */
+	result = libluksde_volume_initialize(
+	          &volume,
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LUKSDE_TEST_ASSERT_IS_NOT_NULL(
+	 "volume",
+	 volume );
+
+	LUKSDE_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libluksde_volume_set_utf8_password(
+	          volume,
+	          (const uint8_t *) "test password",
+	          13,
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LUKSDE_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	luksde_test_memset_attempts_before_fail = 0;
+
+	result = libluksde_volume_free(
+	          &volume,
+	          &error );
+
+	if( luksde_test_memset_attempts_before_fail != -1 )
+	{
+		luksde_test_memset_attempts_before_fail = -1;
+	}
+	else
+	{
+		LUKSDE_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		LUKSDE_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+#endif /* defined( HAVE_LUKSDE_TEST_MEMORY ) && defined( OPTIMIZATION_DISABLED ) */
+
 	return( 1 );
 
 on_error:
@@ -462,6 +524,12 @@ on_error:
 	{
 		libcerror_error_free(
 		 &error );
+	}
+	if( volume != NULL )
+	{
+		libluksde_volume_free(
+		 &volume,
+		 NULL );
 	}
 	return( 0 );
 }
@@ -1188,6 +1256,14 @@ int luksde_test_internal_volume_open_read_keys(
 	int key_slot_index                           = 0;
 	int result                                   = 0;
 
+#if defined( HAVE_LUKSDE_TEST_MEMORY )
+	int number_of_malloc_fail_tests              = 5;
+	int test_number                              = 0;
+#if defined( OPTIMIZATION_DISABLED )
+	int number_of_memset_fail_tests              = 5;
+#endif
+#endif
+
 	/* Initialize test
 	 */
 	if( memory_set(
@@ -1651,6 +1727,182 @@ int luksde_test_internal_volume_open_read_keys(
 	 result,
 	 0 );
 
+	/* Test ARC4 key slot decryption path
+	 */
+	volume_header->encryption_method = LIBLUKSDE_ENCRYPTION_METHOD_ARC4;
+
+	result = luksde_test_open_file_io_handle(
+	          &file_io_handle,
+	          key_material_buffer,
+	          512,
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libcdata_array_get_entry_by_index(
+	          volume_header->key_slots_array,
+	          0,
+	          (intptr_t **) &key_slot,
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	key_slot->key_material_offset = 0;
+	key_slot                      = NULL;
+
+	result = libluksde_internal_volume_open_read_keys(
+	          internal_volume,
+	          file_io_handle,
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	LUKSDE_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	volume_header->encryption_method = LIBLUKSDE_ENCRYPTION_METHOD_AES;
+
+#if defined( HAVE_LUKSDE_TEST_MEMORY )
+
+	for( test_number = 0;
+	     test_number < number_of_malloc_fail_tests;
+	     test_number++ )
+	{
+		/* Test libluksde_internal_volume_open_read_keys with malloc failing
+		 */
+		result = libcdata_array_get_entry_by_index(
+		          volume_header->key_slots_array,
+		          0,
+		          (intptr_t **) &key_slot,
+		          &error );
+
+		LUKSDE_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		key_slot->key_material_offset = 0;
+		key_slot                      = NULL;
+
+		luksde_test_malloc_attempts_before_fail = test_number;
+
+		result = libluksde_internal_volume_open_read_keys(
+		          internal_volume,
+		          file_io_handle,
+		          &error );
+
+		if( luksde_test_malloc_attempts_before_fail != -1 )
+		{
+			luksde_test_malloc_attempts_before_fail = -1;
+		}
+		else
+		{
+			LUKSDE_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			LUKSDE_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			libcerror_error_free(
+			 &error );
+		}
+	}
+#if defined( OPTIMIZATION_DISABLED )
+
+	for( test_number = 0;
+	     test_number < number_of_memset_fail_tests;
+	     test_number++ )
+	{
+		/* Test libluksde_internal_volume_open_read_keys with memset failing
+		 */
+		result = libcdata_array_get_entry_by_index(
+		          volume_header->key_slots_array,
+		          0,
+		          (intptr_t **) &key_slot,
+		          &error );
+
+		LUKSDE_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		key_slot->key_material_offset = 0;
+		key_slot                      = NULL;
+
+		luksde_test_memset_attempts_before_fail = test_number;
+
+		result = libluksde_internal_volume_open_read_keys(
+		          internal_volume,
+		          file_io_handle,
+		          &error );
+
+		if( luksde_test_memset_attempts_before_fail != -1 )
+		{
+			luksde_test_memset_attempts_before_fail = -1;
+		}
+		else
+		{
+			LUKSDE_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			LUKSDE_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			libcerror_error_free(
+			 &error );
+		}
+	}
+#endif /* defined( OPTIMIZATION_DISABLED ) */
+#endif /* defined( HAVE_LUKSDE_TEST_MEMORY ) */
+
+	result = luksde_test_close_file_io_handle(
+	          &file_io_handle,
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	/* Test encryption context initialization failure when master key is valid
+	 */
+	volume_header->master_key_validation_hash[ 0 ] ^= 0xff;
+	volume_header->encryption_method                = 0;
+	internal_volume->volume_master_key_is_set       = 1;
+
+	result = libluksde_internal_volume_open_read_keys(
+	          internal_volume,
+	          NULL,
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LUKSDE_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
 	/* Clean up
 	 */
 	internal_volume->volume_header = NULL;
@@ -1931,10 +2183,15 @@ int luksde_test_volume_open(
 {
 	char narrow_source[ 256 ];
 
-	libcerror_error_t *error   = NULL;
-	libluksde_volume_t *volume = NULL;
-	size_t string_length       = 0;
-	int result                 = 0;
+	libcerror_error_t *error        = NULL;
+	libluksde_volume_t *volume      = NULL;
+	size_t string_length            = 0;
+	int result                      = 0;
+
+#if defined( HAVE_LUKSDE_TEST_MEMORY )
+	int number_of_malloc_fail_tests = 4;
+	int test_number                 = 0;
+#endif
 
 	/* Initialize test
 	 */
@@ -2070,6 +2327,42 @@ int luksde_test_volume_open(
 	libcerror_error_free(
 	 &error );
 
+	result = libluksde_volume_open(
+	          volume,
+	          narrow_source,
+	          0,
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LUKSDE_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libluksde_volume_open(
+	          volume,
+	          "",
+	          LIBLUKSDE_OPEN_READ,
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LUKSDE_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
 	/* Test open when already opened
 	 */
 	result = libluksde_volume_open(
@@ -2092,6 +2385,63 @@ int luksde_test_volume_open(
 
 	/* Clean up
 	 */
+	result = libluksde_volume_close(
+	          volume,
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	LUKSDE_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+#if defined( HAVE_LUKSDE_TEST_MEMORY )
+
+	for( test_number = 0;
+	     test_number < number_of_malloc_fail_tests;
+	     test_number++ )
+	{
+		/* Test libluksde_volume_open with malloc failing
+		 */
+		luksde_test_malloc_attempts_before_fail = test_number;
+
+		result = libluksde_volume_open(
+		          volume,
+		          narrow_source,
+		          LIBLUKSDE_OPEN_READ,
+		          &error );
+
+		if( luksde_test_malloc_attempts_before_fail != -1 )
+		{
+			luksde_test_malloc_attempts_before_fail = -1;
+
+			if( result == 1 )
+			{
+				libluksde_volume_close(
+				 volume,
+				 NULL );
+			}
+		}
+		else
+		{
+			LUKSDE_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			LUKSDE_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			libcerror_error_free(
+			 &error );
+		}
+	}
+#endif /* defined( HAVE_LUKSDE_TEST_MEMORY ) */
+
 	result = libluksde_volume_free(
 	          &volume,
 	          &error );
@@ -2137,10 +2487,15 @@ int luksde_test_volume_open_wide(
 {
 	wchar_t wide_source[ 256 ];
 
-	libcerror_error_t *error   = NULL;
-	libluksde_volume_t *volume = NULL;
-	size_t string_length       = 0;
-	int result                 = 0;
+	libcerror_error_t *error        = NULL;
+	libluksde_volume_t *volume      = NULL;
+	size_t string_length            = 0;
+	int result                      = 0;
+
+#if defined( HAVE_LUKSDE_TEST_MEMORY )
+	int number_of_malloc_fail_tests = 4;
+	int test_number                 = 0;
+#endif
 
 	/* Initialize test
 	 */
@@ -2276,6 +2631,42 @@ int luksde_test_volume_open_wide(
 	libcerror_error_free(
 	 &error );
 
+	result = libluksde_volume_open_wide(
+	          volume,
+	          wide_source,
+	          0,
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LUKSDE_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libluksde_volume_open_wide(
+	          volume,
+	          L"",
+	          LIBLUKSDE_OPEN_READ,
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LUKSDE_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
 	/* Test open when already opened
 	 */
 	result = libluksde_volume_open_wide(
@@ -2298,6 +2689,63 @@ int luksde_test_volume_open_wide(
 
 	/* Clean up
 	 */
+	result = libluksde_volume_close(
+	          volume,
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	LUKSDE_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+#if defined( HAVE_LUKSDE_TEST_MEMORY )
+
+	for( test_number = 0;
+	     test_number < number_of_malloc_fail_tests;
+	     test_number++ )
+	{
+		/* Test libluksde_volume_open_wide with malloc failing
+		 */
+		luksde_test_malloc_attempts_before_fail = test_number;
+
+		result = libluksde_volume_open_wide(
+		          volume,
+		          wide_source,
+		          LIBLUKSDE_OPEN_READ,
+		          &error );
+
+		if( luksde_test_malloc_attempts_before_fail != -1 )
+		{
+			luksde_test_malloc_attempts_before_fail = -1;
+
+			if( result == 1 )
+			{
+				libluksde_volume_close(
+				 volume,
+				 NULL );
+			}
+		}
+		else
+		{
+			LUKSDE_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			LUKSDE_TEST_ASSERT_IS_NOT_NULL(
+			 "error",
+			 error );
+
+			libcerror_error_free(
+			 &error );
+		}
+	}
+#endif /* defined( HAVE_LUKSDE_TEST_MEMORY ) */
+
 	result = libluksde_volume_free(
 	          &volume,
 	          &error );
@@ -2435,6 +2883,80 @@ int luksde_test_volume_open_file_io_handle(
 		 "error",
 		 error );
 	}
+	/* Test error cases before opening volume
+	 */
+	result = libluksde_volume_open_file_io_handle(
+	          NULL,
+	          file_io_handle,
+	          LIBLUKSDE_OPEN_READ,
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LUKSDE_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libluksde_volume_open_file_io_handle(
+	          volume,
+	          NULL,
+	          LIBLUKSDE_OPEN_READ,
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LUKSDE_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libluksde_volume_open_file_io_handle(
+	          volume,
+	          file_io_handle,
+	          0,
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LUKSDE_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libluksde_volume_open_file_io_handle(
+	          volume,
+	          file_io_handle,
+	          LIBLUKSDE_ACCESS_FLAG_WRITE,
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LUKSDE_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
 	/* Test open
 	 */
 	result = libluksde_volume_open_file_io_handle(
@@ -2494,6 +3016,42 @@ int luksde_test_volume_open_file_io_handle(
 	          volume,
 	          file_io_handle,
 	          -1,
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LUKSDE_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libluksde_volume_open_file_io_handle(
+	          volume,
+	          file_io_handle,
+	          0,
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LUKSDE_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libluksde_volume_open_file_io_handle(
+	          volume,
+	          file_io_handle,
+	          LIBLUKSDE_ACCESS_FLAG_WRITE,
 	          &error );
 
 	LUKSDE_TEST_ASSERT_EQUAL_INT(
@@ -2593,8 +3151,9 @@ on_error:
 int luksde_test_volume_close(
      void )
 {
-	libcerror_error_t *error = NULL;
-	int result               = 0;
+	libcerror_error_t *error   = NULL;
+	libluksde_volume_t *volume = NULL;
+	int result                 = 0;
 
 	/* Test error cases
 	 */
@@ -2614,6 +3173,56 @@ int luksde_test_volume_close(
 	libcerror_error_free(
 	 &error );
 
+	result = libluksde_volume_initialize(
+	          &volume,
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LUKSDE_TEST_ASSERT_IS_NOT_NULL(
+	 "volume",
+	 volume );
+
+	LUKSDE_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libluksde_volume_close(
+	          volume,
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LUKSDE_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libluksde_volume_free(
+	          &volume,
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LUKSDE_TEST_ASSERT_IS_NULL(
+	 "volume",
+	 volume );
+
+	LUKSDE_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
 	return( 1 );
 
 on_error:
@@ -2621,6 +3230,12 @@ on_error:
 	{
 		libcerror_error_free(
 		 &error );
+	}
+	if( volume != NULL )
+	{
+		libluksde_volume_free(
+		 &volume,
+		 NULL );
 	}
 	return( 0 );
 }
@@ -2801,8 +3416,13 @@ on_error:
 int luksde_test_volume_signal_abort(
      libluksde_volume_t *volume )
 {
-	libcerror_error_t *error = NULL;
-	int result               = 0;
+	libcerror_error_t *error                     = NULL;
+
+#if defined( __GNUC__ ) && !defined( LIBLUKSDE_DLL_IMPORT )
+	libluksde_internal_volume_t *internal_volume = NULL;
+	libluksde_io_handle_t *saved_io_handle       = NULL;
+#endif
+	int result                                   = 0;
 
 	/* Test regular cases
 	 */
@@ -2836,6 +3456,31 @@ int luksde_test_volume_signal_abort(
 
 	libcerror_error_free(
 	 &error );
+
+#if defined( __GNUC__ ) && !defined( LIBLUKSDE_DLL_IMPORT )
+	internal_volume            = (libluksde_internal_volume_t *) volume;
+	saved_io_handle            = internal_volume->io_handle;
+	internal_volume->io_handle = NULL;
+
+	result = libluksde_volume_signal_abort(
+	          volume,
+	          &error );
+
+	internal_volume->io_handle = saved_io_handle;
+	saved_io_handle            = NULL;
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	LUKSDE_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+#endif /* defined( __GNUC__ ) && !defined( LIBLUKSDE_DLL_IMPORT ) */
 
 	return( 1 );
 
@@ -2911,18 +3556,24 @@ int luksde_test_internal_volume_read_buffer_from_file_io_handle(
 {
 	uint8_t buffer[ LUKSDE_TEST_VOLUME_READ_BUFFER_SIZE ];
 
-	libcerror_error_t *error = NULL;
-	time_t timestamp         = 0;
-	size64_t remaining_size  = 0;
-	size64_t size            = 0;
-	size_t read_size         = 0;
-	ssize_t read_count       = 0;
-	off64_t offset           = 0;
-	off64_t read_offset      = 0;
-	int number_of_tests      = 1024;
-	int random_number        = 0;
-	int result               = 0;
-	int test_number          = 0;
+	libcerror_error_t *error                           = NULL;
+	libluksde_internal_volume_t *internal_volume       = NULL;
+	libluksde_io_handle_t *saved_io_handle             = NULL;
+	libluksde_sector_data_vector_t *saved_data_vector  = NULL;
+	time_t timestamp                                   = 0;
+	size64_t remaining_size                            = 0;
+	size64_t size                                      = 0;
+	size_t read_size                                   = 0;
+	ssize_t read_count                                 = 0;
+	off64_t offset                                     = 0;
+	off64_t read_offset                                = 0;
+	off64_t saved_current_offset                       = 0;
+	int number_of_tests                                = 1024;
+	int random_number                                  = 0;
+	int result                                         = 0;
+	int test_number                                    = 0;
+
+	internal_volume = (libluksde_internal_volume_t *) volume;
 
 	/* Determine size
 	 */
@@ -3210,6 +3861,80 @@ int luksde_test_internal_volume_read_buffer_from_file_io_handle(
 	              buffer,
 	              (size_t) SSIZE_MAX + 1,
 	              &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_SSIZE(
+	 "read_count",
+	 read_count,
+	 (ssize_t) -1 );
+
+	LUKSDE_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	saved_io_handle            = internal_volume->io_handle;
+	internal_volume->io_handle = NULL;
+
+	read_count = libluksde_internal_volume_read_buffer_from_file_io_handle(
+	              internal_volume,
+	              internal_volume->file_io_handle,
+	              buffer,
+	              16,
+	              &error );
+
+	internal_volume->io_handle = saved_io_handle;
+	saved_io_handle            = NULL;
+
+	LUKSDE_TEST_ASSERT_EQUAL_SSIZE(
+	 "read_count",
+	 read_count,
+	 (ssize_t) -1 );
+
+	LUKSDE_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	saved_data_vector                   = internal_volume->sector_data_vector;
+	internal_volume->sector_data_vector = NULL;
+
+	read_count = libluksde_internal_volume_read_buffer_from_file_io_handle(
+	              internal_volume,
+	              internal_volume->file_io_handle,
+	              buffer,
+	              16,
+	              &error );
+
+	internal_volume->sector_data_vector = saved_data_vector;
+	saved_data_vector                   = NULL;
+
+	LUKSDE_TEST_ASSERT_EQUAL_SSIZE(
+	 "read_count",
+	 read_count,
+	 (ssize_t) -1 );
+
+	LUKSDE_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	saved_current_offset            = internal_volume->current_offset;
+	internal_volume->current_offset = -1;
+
+	read_count = libluksde_internal_volume_read_buffer_from_file_io_handle(
+	              internal_volume,
+	              internal_volume->file_io_handle,
+	              buffer,
+	              16,
+	              &error );
+
+	internal_volume->current_offset = saved_current_offset;
 
 	LUKSDE_TEST_ASSERT_EQUAL_SSIZE(
 	 "read_count",
@@ -4851,7 +5576,7 @@ int luksde_test_volume_set_keys(
 		result = libluksde_volume_set_keys(
 		          volume,
 		          master_key,
-		          32,
+		          16,
 		          &error );
 
 		if( luksde_test_memset_attempts_before_fail != -1 )
@@ -5089,6 +5814,52 @@ int luksde_test_volume_set_utf8_password(
 			 &error );
 		}
 	}
+#if defined( OPTIMIZATION_DISABLED )
+
+	result = libluksde_volume_set_utf8_password(
+	          volume,
+	          (const uint8_t *) "test password",
+	          13,
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LUKSDE_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test libluksde_volume_set_utf8_password with memset failing
+	 */
+	luksde_test_memset_attempts_before_fail = 0;
+
+	result = libluksde_volume_set_utf8_password(
+	          volume,
+	          (const uint8_t *) "test password",
+	          13,
+	          &error );
+
+	if( luksde_test_memset_attempts_before_fail != -1 )
+	{
+		luksde_test_memset_attempts_before_fail = -1;
+	}
+	else
+	{
+		LUKSDE_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		LUKSDE_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+#endif /* defined( OPTIMIZATION_DISABLED ) */
 #endif /* defined( HAVE_LUKSDE_TEST_MEMORY ) */
 
 	/* Clean up
@@ -5272,6 +6043,52 @@ int luksde_test_volume_set_utf16_password(
 			 &error );
 		}
 	}
+#if defined( OPTIMIZATION_DISABLED )
+
+	result = libluksde_volume_set_utf16_password(
+	          volume,
+	          utf16_password,
+	          13,
+	          &error );
+
+	LUKSDE_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	LUKSDE_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test libluksde_volume_set_utf16_password with memset failing
+	 */
+	luksde_test_memset_attempts_before_fail = 0;
+
+	result = libluksde_volume_set_utf16_password(
+	          volume,
+	          utf16_password,
+	          13,
+	          &error );
+
+	if( luksde_test_memset_attempts_before_fail != -1 )
+	{
+		luksde_test_memset_attempts_before_fail = -1;
+	}
+	else
+	{
+		LUKSDE_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		LUKSDE_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+#endif /* defined( OPTIMIZATION_DISABLED ) */
 #endif /* defined( HAVE_LUKSDE_TEST_MEMORY ) */
 
 	/* Clean up
